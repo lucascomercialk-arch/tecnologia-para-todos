@@ -18,6 +18,27 @@
   const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.3/full/';
   const STORAGE_CODE_KEY = 'tpt.playground.code';
   const STORAGE_FONT_KEY = 'tpt.playground.fontSize';
+  const STORAGE_WEB_HTML_KEY = 'tpt.playground.webHtml';
+  const STORAGE_WEB_CSS_KEY = 'tpt.playground.webCss';
+  const WEB_PREVIEW_DEBOUNCE_MS = 150;
+
+  function safeStorageGet(key) {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, String(val));
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   const FALLBACK_DEFAULT_CODE = `# 👋 Bem-vindo ao Playground de Python!
 # Clique em "▶ Rodar Código" (ou aperte Ctrl + Enter) para testar.
@@ -37,11 +58,28 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     return val && val !== 'playground.defaultCode' ? val : FALLBACK_DEFAULT_CODE;
   }
 
+  function getWebDefaultHtml() {
+    const val = t('playground.webDefaultHtml');
+    return val && val !== 'playground.webDefaultHtml' ? val : '<h1>Olá, Web!</h1>';
+  }
+
+  function getWebDefaultCss() {
+    const val = t('playground.webDefaultCss');
+    return val && val !== 'playground.webDefaultCss' ? val : 'body { font-family: sans-serif; padding: 20px; }';
+  }
+
   let monacoEditor = null;
   let fallbackTextarea = null;
   let monacoReadyPromise = null;
   let errorDecorations = [];
-  let fontSize = Number(localStorage.getItem(STORAGE_FONT_KEY)) || 16;
+  let fontSize = Number(safeStorageGet(STORAGE_FONT_KEY)) || 16;
+
+  let currentMode = 'python';
+  let currentWebTab = 'html';
+  let webPreviewTimer = null;
+  let lastWebExampleTitle = null;
+  let lastWebDefaultHtml = getWebDefaultHtml();
+  let lastWebDefaultCss = getWebDefaultCss();
 
   let worker = null;
   let workerReady = false;
@@ -70,6 +108,145 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     els.fontUpBtn = document.getElementById('pg-font-up');
     els.fontDownBtn = document.getElementById('pg-font-down');
     els.exampleLabel = document.getElementById('pg-example-label');
+    els.modePythonBtn = document.getElementById('pg-mode-python');
+    els.modeWebBtn = document.getElementById('pg-mode-web');
+    els.pythonWorkspace = document.getElementById('pg-python-workspace');
+    els.webWorkspace = document.getElementById('pg-web-workspace');
+    els.pythonShortcut = document.getElementById('pg-python-shortcut');
+    els.webTabHtml = document.getElementById('pg-web-tab-html');
+    els.webTabCss = document.getElementById('pg-web-tab-css');
+    els.webHtmlInput = document.getElementById('pg-web-html');
+    els.webCssInput = document.getElementById('pg-web-css');
+    els.webPreview = document.getElementById('pg-web-preview');
+    els.webResetBtn = document.getElementById('pg-web-reset');
+    els.webDownloadBtn = document.getElementById('pg-web-download');
+  }
+
+  /* ---------- Modo Web (HTML + CSS -> iframe sandbox="" via srcdoc) ---------- */
+  function stripUnsafeHtmlScripts(rawHtml) {
+    return String(rawHtml || '')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<script\b[^>]*\/?>/gi, '')
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/\b(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+  }
+
+  function buildWebDocument(html, css) {
+    const safeHtml = stripUnsafeHtmlScripts(html);
+    const safeCss = stripUnsafeHtmlScripts(String(css || ''))
+      .replace(/<\/style\b[^>]*>/gi, '')
+      .replace(/</g, '');
+    return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>${safeCss}</style>
+</head>
+<body>
+${safeHtml}
+</body>
+</html>`;
+  }
+
+  function renderWebPreviewNow() {
+    if (!els.webPreview) return;
+    const html = els.webHtmlInput ? els.webHtmlInput.value : '';
+    const css = els.webCssInput ? els.webCssInput.value : '';
+    els.webPreview.setAttribute('sandbox', '');
+    els.webPreview.srcdoc = buildWebDocument(html, css);
+  }
+
+  function scheduleWebPreview() {
+    if (webPreviewTimer) clearTimeout(webPreviewTimer);
+    webPreviewTimer = setTimeout(() => {
+      webPreviewTimer = null;
+      renderWebPreviewNow();
+    }, WEB_PREVIEW_DEBOUNCE_MS);
+  }
+
+  function setWebTab(tab) {
+    currentWebTab = tab === 'css' ? 'css' : 'html';
+    if (els.webTabHtml) els.webTabHtml.setAttribute('aria-pressed', currentWebTab === 'html' ? 'true' : 'false');
+    if (els.webTabCss) els.webTabCss.setAttribute('aria-pressed', currentWebTab === 'css' ? 'true' : 'false');
+    if (els.webHtmlInput) els.webHtmlInput.hidden = currentWebTab !== 'html';
+    if (els.webCssInput) els.webCssInput.hidden = currentWebTab !== 'css';
+  }
+
+  function ensureWebEditors() {
+    if (!els.webHtmlInput || !els.webCssInput) return;
+    if (!els.webHtmlInput.dataset.initialized) {
+      els.webHtmlInput.dataset.initialized = '1';
+      const savedHtml = safeStorageGet(STORAGE_WEB_HTML_KEY);
+      const savedCss = safeStorageGet(STORAGE_WEB_CSS_KEY);
+      els.webHtmlInput.value = savedHtml !== null ? savedHtml : getWebDefaultHtml();
+      els.webCssInput.value = savedCss !== null ? savedCss : getWebDefaultCss();
+    }
+    renderWebPreviewNow();
+  }
+
+  function setMode(mode) {
+    currentMode = mode === 'web' ? 'web' : 'python';
+    const isWeb = currentMode === 'web';
+    if (els.modePythonBtn) els.modePythonBtn.setAttribute('aria-pressed', isWeb ? 'false' : 'true');
+    if (els.modeWebBtn) els.modeWebBtn.setAttribute('aria-pressed', isWeb ? 'true' : 'false');
+    if (els.pythonWorkspace) els.pythonWorkspace.hidden = isWeb;
+    if (els.webWorkspace) els.webWorkspace.hidden = !isWeb;
+    if (els.pythonShortcut) els.pythonShortcut.hidden = isWeb;
+
+    if (isWeb) {
+      ensureWebEditors();
+      if (lastWebExampleTitle) {
+        setExampleLabel('playground.webLoadedLabel', { title: lastWebExampleTitle });
+      } else {
+        setExampleLabel('playground.webDefaultLabel');
+      }
+    } else {
+      ensureEditor();
+      setExampleLabel(lastExampleLabel.key === 'playground.webLoadedLabel' || lastExampleLabel.key === 'playground.webDefaultLabel' ? 'playground.defaultLabel' : lastExampleLabel.key, lastExampleLabel.vars);
+      setTimeout(() => {
+        if (monacoEditor) monacoEditor.layout();
+      }, 50);
+    }
+  }
+
+  function openWebCode(html, css, title) {
+    const cleanHtml = String(html || '');
+    const cleanCss = String(css || '');
+    safeStorageSet(STORAGE_WEB_HTML_KEY, cleanHtml);
+    safeStorageSet(STORAGE_WEB_CSS_KEY, cleanCss);
+    if (els.webHtmlInput) {
+      els.webHtmlInput.dataset.initialized = '1';
+      els.webHtmlInput.value = cleanHtml;
+    }
+    if (els.webCssInput) {
+      els.webCssInput.value = cleanCss;
+    }
+    lastWebExampleTitle = title || null;
+    setWebTab('html');
+    setMode('web');
+    renderWebPreviewNow();
+  }
+
+  function downloadWebHtml() {
+    ensureWebEditors();
+    const html = els.webHtmlInput ? els.webHtmlInput.value : getWebDefaultHtml();
+    const css = els.webCssInput ? els.webCssInput.value : getWebDefaultCss();
+    const doc = buildWebDocument(html, css);
+    const filename = t('playground.webDownloadFilename');
+    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (typeof TPT.showToast === 'function') {
+      TPT.showToast(t('playground.webDownloadedToast', { filename }));
+    }
   }
 
   /* =========================================================
@@ -293,9 +470,8 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
   }
 
   async function setCode(code, title) {
-    try {
-      localStorage.setItem(STORAGE_CODE_KEY, code);
-    } catch (_) {}
+    if (currentMode !== 'python') setMode('python');
+    safeStorageSet(STORAGE_CODE_KEY, code);
     await ensureEditor(code);
     clearErrorHighlight();
     if (monacoEditor) {
@@ -804,6 +980,41 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
       if (inp) inp.focus();
     });
 
+    if (els.modePythonBtn) {
+      els.modePythonBtn.addEventListener('click', () => setMode('python'));
+    }
+    if (els.modeWebBtn) {
+      els.modeWebBtn.addEventListener('click', () => setMode('web'));
+    }
+    if (els.webTabHtml) {
+      els.webTabHtml.addEventListener('click', () => setWebTab('html'));
+    }
+    if (els.webTabCss) {
+      els.webTabCss.addEventListener('click', () => setWebTab('css'));
+    }
+    if (els.webHtmlInput) {
+      els.webHtmlInput.addEventListener('input', () => {
+        safeStorageSet(STORAGE_WEB_HTML_KEY, els.webHtmlInput.value);
+        scheduleWebPreview();
+      });
+    }
+    if (els.webCssInput) {
+      els.webCssInput.addEventListener('input', () => {
+        safeStorageSet(STORAGE_WEB_CSS_KEY, els.webCssInput.value);
+        scheduleWebPreview();
+      });
+    }
+    if (els.webResetBtn) {
+      els.webResetBtn.addEventListener('click', () => {
+        lastWebExampleTitle = null;
+        openWebCode(getWebDefaultHtml(), getWebDefaultCss(), null);
+        if (typeof TPT.showToast === 'function') TPT.showToast(t('playground.webResetToast'));
+      });
+    }
+    if (els.webDownloadBtn) {
+      els.webDownloadBtn.addEventListener('click', downloadWebHtml);
+    }
+
     if (TPT.i18n && typeof TPT.i18n.onChange === 'function') {
       TPT.i18n.onChange(() => {
         setStatus(lastStatus.state, lastStatus.key, lastStatus.vars);
@@ -822,12 +1033,28 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
           clearErrorHighlight();
         }
         lastDefaultCode = nextDefaultCode;
+
+        const nextWebHtml = getWebDefaultHtml();
+        const nextWebCss = getWebDefaultCss();
+        if (els.webHtmlInput && els.webHtmlInput.value === lastWebDefaultHtml) {
+          els.webHtmlInput.value = nextWebHtml;
+        }
+        if (els.webCssInput && els.webCssInput.value === lastWebDefaultCss) {
+          els.webCssInput.value = nextWebCss;
+        }
+        lastWebDefaultHtml = nextWebHtml;
+        lastWebDefaultCss = nextWebCss;
+        if (currentMode === 'web') renderWebPreviewNow();
       });
     }
   }
 
   /** Chamado quando a aba Playground é aberta */
   function onActivate() {
+    if (currentMode === 'web') {
+      ensureWebEditors();
+      return;
+    }
     ensureEditor();
     ensureWorker();
     setTimeout(() => {
@@ -835,5 +1062,19 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     }, 50);
   }
 
-  TPT.playground = { init, onActivate, setCode, getCode, downloadCode, runCode, stopCode, ensureWorker, translateError };
+  TPT.playground = {
+    init,
+    onActivate,
+    setCode,
+    getCode,
+    setMode,
+    openWebCode,
+    buildWebDocument,
+    downloadWebHtml,
+    downloadCode,
+    runCode,
+    stopCode,
+    ensureWorker,
+    translateError,
+  };
 })();

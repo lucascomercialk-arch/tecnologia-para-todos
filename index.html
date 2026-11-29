@@ -322,11 +322,11 @@
 
     </section>
 
-    <!-- ===================== 📘 TRILHA DE AULAS ===================== -->
+    <!-- ===================== 📘 TRILHA DE AULAS (HUB DE MÓDULOS + TRILHAS) ===================== -->
     <section id="view-aulas" role="tabpanel" aria-labelledby="tab-aulas" class="view max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10" hidden>
-      <!-- Boas-vindas -->
-      <div class="mb-8 flex flex-col lg:flex-row lg:items-end gap-6 justify-between">
-        <div>
+      <!-- Hub de Trilhas (visão principal da aba) -->
+      <div id="tracks-hub-view">
+        <div class="mb-7">
           <div class="flex flex-wrap gap-2 mb-4" data-i18n-aria-label="a11y.greetingsAria" aria-label="Saudações em várias línguas">
             <span class="hello-chip bg-sol-soft">Olá 🇧🇷</span>
             <span class="hello-chip bg-menta-soft">Hola 🇻🇪</span>
@@ -334,22 +334,45 @@
             <span class="hello-chip bg-lavanda-soft">Bonjour 🇫🇷</span>
             <span class="hello-chip bg-ceu-soft">Hello 🌎</span>
           </div>
-          <h1 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.05]">
-            <span data-i18n="lessons.pageTitleLine1">Aprenda a programar,</span> <br class="hidden sm:block" /><span data-i18n="lessons.pageTitleLine2">um passo de cada vez</span> <span aria-hidden="true">🐍</span>
+          <h1 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.05]" data-i18n="hub.title">
+            Escolha sua trilha de aprendizado
           </h1>
-          <p class="mt-3 text-lg text-navy/70 max-w-2xl">
-            <span data-i18n="lessons.pageSubtitleBefore">Escolha uma aula, leia os cards e clique em </span><strong class="text-navy" data-i18n="lessons.pageSubtitleStrong">“Testar no Playground”</strong><span data-i18n="lessons.pageSubtitleAfter"> para experimentar cada exemplo.</span>
+          <p class="mt-3 text-lg text-navy/70 max-w-2xl" data-i18n="hub.subtitle">
+            Estude passo a passo no seu ritmo: comece pela lógica, pratique Python no navegador e crie suas primeiras páginas web.
           </p>
         </div>
-        <div id="lesson-picker" class="flex flex-wrap gap-3" role="group" data-i18n-aria-label="lessons.chooseLessonAria" aria-label="Escolha a aula"></div>
+
+        <div id="hub-overall-progress" class="mb-7"></div>
+        <div id="tracks-hub-grid" class="grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
       </div>
 
-      <!-- Progresso da trilha + Cabeçalho da aula + cards -->
-      <div id="track-progress-banner" class="mb-7"></div>
-      <div id="lesson-hero"></div>
-      <div id="lesson-cards" class="grid gap-6 md:grid-cols-2 mt-8"></div>
-      <div id="lesson-complete-bar" class="mt-8"></div>
-      <div id="lesson-nav" class="mt-10 flex flex-wrap justify-between gap-3"></div>
+      <!-- Visão interna da Trilha selecionada -->
+      <div id="track-detail-view" hidden>
+        <div class="mb-5">
+          <button type="button" id="back-to-hub-btn" data-back-to-hub="1" class="hub-back-btn" data-i18n="hub.backToHubBtn">
+            ← Voltar para Trilhas
+          </button>
+        </div>
+
+        <div class="mb-8 flex flex-col lg:flex-row lg:items-end gap-6 justify-between">
+          <div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.05]">
+              <span data-i18n="lessons.pageTitleLine1">Aprenda a programar,</span> <br class="hidden sm:block" /><span data-i18n="lessons.pageTitleLine2">um passo de cada vez</span> <span id="track-detail-emoji" aria-hidden="true">🐍</span>
+            </h2>
+            <p id="track-detail-subtitle" class="mt-3 text-lg text-navy/70 max-w-2xl">
+              <span data-i18n="lessons.pageSubtitleBefore">Escolha uma aula, leia os cards e clique em </span><strong class="text-navy" data-i18n="lessons.pageSubtitleStrong">“Testar no Playground”</strong><span data-i18n="lessons.pageSubtitleAfter"> para experimentar cada exemplo.</span>
+            </p>
+          </div>
+          <div id="lesson-picker" class="flex flex-wrap gap-3" role="group" data-i18n-aria-label="lessons.chooseLessonAria" aria-label="Escolha a aula"></div>
+        </div>
+
+        <!-- Progresso da trilha + Cabeçalho da aula + cards -->
+        <div id="track-progress-banner" class="mb-7"></div>
+        <div id="lesson-hero"></div>
+        <div id="lesson-cards" class="grid gap-6 md:grid-cols-2 mt-8"></div>
+        <div id="lesson-complete-bar" class="mt-8"></div>
+        <div id="lesson-nav" class="mt-10 flex flex-wrap justify-between gap-3"></div>
+      </div>
     </section>
 
     <!-- ===================== 📖 GLOSSÁRIO ===================== -->
@@ -383,14 +406,21 @@
     <section id="view-playground" role="tabpanel" aria-labelledby="tab-playground" class="view max-w-[1600px] mx-auto px-3 sm:px-6 py-5 sm:py-6" hidden>
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight"><span data-i18n="playground.title">Playground de Python</span> <span aria-hidden="true">💻</span></h1>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight"><span data-i18n="playground.title">Playground</span> <span aria-hidden="true">💻</span></h1>
           <p id="pg-example-label" class="text-sm font-semibold text-navy/55 mt-0.5" data-i18n="playground.defaultLabel">Escreva seu código e clique em ▶ Rodar Código.</p>
         </div>
-        <div class="hidden md:flex items-center gap-2 text-xs font-semibold text-navy/55">
-          <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> <span data-i18n="playground.shortcutWord">roda o código</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="pg-mode-switcher" class="pg-mode-switcher" role="group" data-i18n-aria-label="playground.modeSwitcherAria" aria-label="Modo do Playground">
+            <button type="button" id="pg-mode-python" data-pg-mode="python" class="pg-mode-btn" aria-pressed="true" data-i18n="playground.modePython">🐍 Python</button>
+            <button type="button" id="pg-mode-web" data-pg-mode="web" class="pg-mode-btn" aria-pressed="false" data-i18n="playground.modeWeb">🌐 Web (HTML/CSS)</button>
+          </div>
+          <div id="pg-python-shortcut" class="hidden md:flex items-center gap-2 text-xs font-semibold text-navy/55">
+            <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> <span data-i18n="playground.shortcutWord">roda o código</span>
+          </div>
         </div>
       </div>
 
+      <div id="pg-python-workspace">
       <div class="pg-grid grid gap-4 lg:grid-cols-2">
         <!-- Editor -->
         <div class="pg-panel flex flex-col rounded-2xl overflow-hidden bg-navy-950 shadow-lift ring-1 ring-white/5">
@@ -435,6 +465,43 @@
         <div class="tip-chip bg-sol-soft">💡 <span><strong>Ctrl + Enter</strong> <span data-i18n="playground.tip1Text">roda o código sem usar o mouse.</span></span></div>
         <div class="tip-chip bg-menta-soft">⌨️ <span><span data-i18n="playground.tip2Text">Quando aparecer a caixa no console, digite e aperte </span><strong>Enter</strong>.</span></div>
         <div class="tip-chip bg-salmao-soft">⏹ <span><span data-i18n="playground.tip3Text">O programa não para? Clique em </span><strong data-i18n="playground.tip3BtnName">Parar</strong>.</span></div>
+      </div>
+      </div>
+
+      <!-- Modo Web: Editor HTML + CSS com preview ao vivo isolado em sandbox -->
+      <div id="pg-web-workspace" class="pg-grid grid gap-4 lg:grid-cols-2" hidden>
+        <div class="pg-panel flex flex-col rounded-2xl overflow-hidden bg-navy-950 shadow-lift ring-1 ring-white/5">
+          <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 bg-[#0D1430] border-b border-white/5">
+            <div class="flex items-center gap-1.5 pl-1 pr-2" aria-hidden="true">
+              <span class="w-3 h-3 rounded-full bg-coral"></span><span class="w-3 h-3 rounded-full bg-sol"></span><span class="w-3 h-3 rounded-full bg-menta"></span>
+            </div>
+            <button type="button" id="pg-web-tab-html" class="pg-web-file-tab" aria-pressed="true">🌐 index.html</button>
+            <button type="button" id="pg-web-tab-css" class="pg-web-file-tab" aria-pressed="false">🎨 styles.css</button>
+            <div class="ml-auto flex flex-wrap items-center gap-2">
+              <button type="button" id="pg-web-reset" class="pg-btn-ghost" data-i18n="playground.webResetBtn" data-i18n-title="playground.webResetTitle" title="Restaurar exemplo HTML e CSS inicial">↺ Restaurar</button>
+              <button type="button" id="pg-web-download" class="pg-btn-run" data-i18n="playground.webDownloadBtn" data-i18n-title="playground.webDownloadTitle" title="Baixar página completa em .html">💾 Baixar .html</button>
+            </div>
+          </div>
+          <div class="flex-1 flex flex-col min-h-0">
+            <textarea id="pg-web-html" class="pg-web-textarea flex-1" spellcheck="false"
+              data-i18n-aria-label="playground.webHtmlAria" aria-label="Editor de código HTML"
+              data-i18n-placeholder="playground.webHtmlPlaceholder" placeholder="<h1>Olá!</h1>"></textarea>
+            <textarea id="pg-web-css" class="pg-web-textarea flex-1" spellcheck="false" hidden
+              data-i18n-aria-label="playground.webCssAria" aria-label="Editor de código CSS"
+              data-i18n-placeholder="playground.webCssPlaceholder" placeholder="h1 { color: #131B3A; }"></textarea>
+          </div>
+        </div>
+
+        <div class="pg-panel flex flex-col rounded-2xl overflow-hidden bg-white border border-navy/10 shadow-lift">
+          <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0D1430] text-slate-200 border-b border-white/5">
+            <span class="font-mono text-sm font-semibold flex items-center gap-2">
+              <span aria-hidden="true">👀</span>
+              <span data-i18n="playground.webPreviewHeading">Prévia ao vivo</span>
+            </span>
+            <span class="text-xs font-semibold text-menta" data-i18n="playground.webSandboxBadge">Sandbox isolado 🔒</span>
+          </div>
+          <iframe id="pg-web-preview" class="pg-web-iframe flex-1" sandbox="" data-i18n-title="playground.webPreviewTitle" title="Prévia ao vivo de HTML e CSS"></iframe>
+        </div>
       </div>
     </section>
 
@@ -639,9 +706,11 @@
 
   <!-- Dados (scripts clássicos: funciona no GitHub Pages e também abrindo o arquivo direto) -->
   <script src="data/lessons.js"></script>
+  <script src="data/tracks.js"></script>
   <script src="data/glossary.js"></script>
   <script src="data/i18n/ui.js"></script>
   <script src="data/i18n/lessons-i18n.js"></script>
+  <script src="data/i18n/tracks-i18n.js"></script>
   <script src="data/i18n/glossary-i18n.js"></script>
   <!-- Lógica -->
   <script src="js/i18n.js"></script>
