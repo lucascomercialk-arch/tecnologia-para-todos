@@ -34,7 +34,7 @@
   };
 
   const ANON_ID_RE = /^usr_[a-f0-9]{8,16}$/;
-  const TRACK_RE = /^[a-z][a-z0-9-]{0,31}$/;
+  const TRACK_RE = /^[a-z][a-z0-9_-]{0,31}$/;
   const LESSON_RE = /^[a-z0-9_-]{1,32}$/;
   const ERROR_TYPE_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
   const ALLOWED_TABS = new Set(['inicio', 'aulas', 'glossario', 'playground', 'melhorias']);

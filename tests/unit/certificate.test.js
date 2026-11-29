@@ -3,6 +3,7 @@ import { createBrowserContext } from './vm-env.js';
 
 function createMockCanvasContext() {
   const drawnTexts = [];
+  const fakeGradient = { addColorStop() {} };
   const ctx = {
     font: '16px sans-serif',
     fillStyle: '#000',
@@ -12,6 +13,11 @@ function createMockCanvasContext() {
     lineJoin: 'miter',
     textAlign: 'left',
     textBaseline: 'alphabetic',
+    globalAlpha: 1,
+    shadowColor: 'transparent',
+    shadowBlur: 0,
+    save() {},
+    restore() {},
     beginPath() {},
     closePath() {},
     moveTo() {},
@@ -21,6 +27,13 @@ function createMockCanvasContext() {
     fill() {},
     stroke() {},
     fillRect() {},
+    strokeRect() {},
+    createRadialGradient() {
+      return fakeGradient;
+    },
+    createLinearGradient() {
+      return fakeGradient;
+    },
     measureText(str) {
       const m = String(this.font).match(/(\d+(?:\.\d+)?)px/);
       const px = m ? parseFloat(m[1]) : 16;
@@ -141,35 +154,58 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
     expect(drawnTexts).toHaveLength(0);
 
     const expectations = [
-      { lang: 'pt', heading: 'CERTIFICADO DE CONCLUSÃO', track: 'Fundamentos de Python' },
-      { lang: 'es', heading: 'CERTIFICADO DE FINALIZACIÓN', track: 'Fundamentos de Python' },
-      { lang: 'en', heading: 'CERTIFICATE OF COMPLETION', track: 'Python Fundamentals' },
+      {
+        lang: 'pt',
+        heading: 'CERTIFICADO DE CONCLUSÃO',
+        track: 'python',
+        trackTitle: 'Fundamentos de Python',
+        hoursText: 'Carga horária estimada: 6 horas',
+        role: 'Idealizador · Tecnologia para Todos',
+      },
+      {
+        lang: 'es',
+        heading: 'CERTIFICADO DE FINALIZACIÓN',
+        track: 'logic',
+        trackTitle: 'Lógica Antes del Código',
+        hoursText: 'Carga horaria estimada: 4 horas',
+        role: 'Creador · Tecnologia para Todos',
+      },
+      {
+        lang: 'en',
+        heading: 'CERTIFICATE OF COMPLETION',
+        track: 'html_css',
+        trackTitle: 'HTML & CSS: Your First Web Page',
+        hoursText: 'Estimated workload: 8 hours',
+        role: 'Creator · Tecnologia para Todos',
+      },
     ];
 
     for (const item of expectations) {
       drawnTexts.length = 0;
       const res = cert.renderCertificateToCanvas(mockCanvas, {
         studentName: 'José Carlos Pereira',
-        track: 'python',
+        track: item.track,
         lang: item.lang,
-        lessonsCount: 3,
-        estimatedHours: 6,
         completionDate: new Date('2026-11-28T12:00:00Z'),
       });
       expect(res).toEqual({
         ok: true,
         studentName: 'José Carlos Pereira',
         lang: item.lang,
-        track: 'python',
+        track: item.track,
       });
       expect(mockCanvas.width).toBe(1600);
       expect(mockCanvas.height).toBe(1131);
 
       const rendered = drawnTexts.map((d) => d.text);
+      expect(rendered).toContain('Tecnologia para Todos');
       expect(rendered).toContain(item.heading);
       expect(rendered).toContain('José Carlos Pereira');
-      expect(rendered).toContain(item.track);
+      expect(rendered).toContain(item.trackTitle);
+      expect(rendered).toContain(item.hoursText);
+      expect(rendered).toContain('lucascomercialk-arch.github.io/tecnologia-para-todos');
       expect(rendered).toContain('Lucas Rafael Kammer');
+      expect(rendered).toContain(item.role);
     }
   });
 

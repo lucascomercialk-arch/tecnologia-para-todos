@@ -419,11 +419,19 @@ body { -webkit-tap-highlight-color: transparent; }
   backdrop-filter: blur(4px);
 }
 .cert-modal-card {
-  position: relative; z-index: 1; width: 100%; max-width: 32rem;
+  position: relative; z-index: 1; width: 100%; max-width: 42rem;
   max-height: 92vh; overflow-y: auto;
   background: #fff; color: var(--navy);
   border: 1px solid rgba(19, 27, 58, .12); border-radius: 1.5rem;
   padding: 1.5rem; box-shadow: 0 24px 60px -20px rgba(10, 15, 36, .65);
+}
+.cert-preview-wrap {
+  margin-top: .25rem;
+}
+.cert-preview-canvas {
+  display: block; width: 100%; max-width: 100%; height: auto;
+  border-radius: .85rem; border: 1px solid rgba(19, 27, 58, .12);
+  box-shadow: 0 12px 30px -16px rgba(15, 23, 42, .35);
 }
 .cert-close-btn {
   width: 2.25rem; height: 2.25rem; flex: none;
@@ -696,6 +704,9 @@ html[data-theme="dark"] .cert-modal-card {
 }
 html[data-theme="dark"] .cert-modal-card .bg-creme {
   background-color: #192344;
+}
+html[data-theme="dark"] .cert-preview-canvas {
+  border-color: rgba(148, 163, 184, .24);
 }
 html[data-theme="dark"] .cert-close-btn {
   background-color: #192344;

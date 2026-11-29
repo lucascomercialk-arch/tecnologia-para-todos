@@ -24,7 +24,7 @@
   const VALID_NAME_RE =
     /^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF'’\- ]+$/;
   const LETTER_CHAR_RE = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]/g;
-  const TRACK_SLUG_RE = /^[a-z][a-z0-9-]{0,31}$/;
+  const TRACK_SLUG_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 
   const LOCALE_MAP = {
     pt: 'pt-BR',
@@ -157,6 +157,133 @@
     }
   }
 
+  const TRACK_META = {
+    python: { key: 'certificate.canvas.trackPython', defaultHours: 6 },
+    logic: { key: 'certificate.canvas.trackLogic', defaultHours: 4 },
+    html_css: { key: 'certificate.canvas.trackHtmlCss', defaultHours: 8 },
+  };
+
+  function drawPlatformLogo(ctx, x, y, size) {
+    ctx.save();
+
+    const radius = size * 0.3;
+    ctx.fillStyle = '#15203B';
+    drawRoundedRect(ctx, x, y, size, size, radius);
+    ctx.fill();
+
+    ctx.strokeStyle = '#2A3B63';
+    ctx.lineWidth = Math.max(2, size * 0.035);
+    ctx.stroke();
+
+    // ">" em amarelo ouro com pontas arredondadas
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = size * 0.11;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + size * 0.28, y + size * 0.32);
+    ctx.lineTo(x + size * 0.48, y + size * 0.49);
+    ctx.lineTo(x + size * 0.28, y + size * 0.66);
+    ctx.stroke();
+
+    // "_" em turquesa/menta com brilho leve
+    ctx.shadowColor = 'rgba(94, 234, 212, 0.55)';
+    ctx.shadowBlur = size * 0.14;
+    ctx.strokeStyle = '#5EEAD4';
+    ctx.lineWidth = size * 0.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + size * 0.53, y + size * 0.67);
+    ctx.lineTo(x + size * 0.74, y + size * 0.67);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBackgroundDecor(ctx, W, H) {
+    // Base off-white suave
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, W, H);
+
+    // Brilho radial sutil no canto superior esquerdo (azul/menta)
+    const glowTL = ctx.createRadialGradient(140, 120, 20, 140, 120, 520);
+    glowTL.addColorStop(0, 'rgba(94, 234, 212, 0.12)');
+    glowTL.addColorStop(0.5, 'rgba(25, 61, 208, 0.05)');
+    glowTL.addColorStop(1, 'rgba(248, 250, 252, 0)');
+    ctx.fillStyle = glowTL;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brilho radial sutil no canto inferior direito (amarelo ouro + azul)
+    const glowBR = ctx.createRadialGradient(W - 140, H - 120, 20, W - 140, H - 120, 560);
+    glowBR.addColorStop(0, 'rgba(250, 204, 21, 0.11)');
+    glowBR.addColorStop(0.55, 'rgba(21, 32, 59, 0.04)');
+    glowBR.addColorStop(1, 'rgba(248, 250, 252, 0)');
+    ctx.fillStyle = glowBR;
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid pontilhado bem leve (estilo blueprint/tech)
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.14)';
+    const step = 36;
+    for (let gx = 72; gx < W - 72; gx += step) {
+      for (let gy = 72; gy < H - 72; gy += step) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Marca d'água bem discreta do símbolo ">_" no fundo
+    ctx.save();
+    ctx.globalAlpha = 0.04;
+    ctx.strokeStyle = '#15203B';
+    ctx.lineWidth = 34;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(W - 430, H / 2 - 140);
+    ctx.lineTo(W - 290, H / 2 - 20);
+    ctx.lineTo(W - 430, H / 2 + 100);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(W - 260, H / 2 + 105);
+    ctx.lineTo(W - 120, H / 2 + 105);
+    ctx.stroke();
+    ctx.restore();
+
+    // Faixas superior e inferior com paleta do projeto
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#15203B');
+    grad.addColorStop(0.55, '#193DD0');
+    grad.addColorStop(1, '#0EA5E9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 18);
+    ctx.fillRect(0, H - 18, W, 18);
+
+    // Moldura interna limpa
+    ctx.strokeStyle = 'rgba(21, 32, 59, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(52, 52, W - 104, H - 104);
+
+    // Cantoneiras geométricas nos 4 cantos (toque de acabamento)
+    const c = 28;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#15203B';
+    ctx.beginPath();
+    ctx.moveTo(52, 52 + c);
+    ctx.lineTo(52, 52);
+    ctx.lineTo(52 + c, 52);
+    ctx.moveTo(W - 52 - c, 52);
+    ctx.lineTo(W - 52, 52);
+    ctx.lineTo(W - 52, 52 + c);
+    ctx.moveTo(52, H - 52 - c);
+    ctx.lineTo(52, H - 52);
+    ctx.lineTo(52 + c, H - 52);
+    ctx.moveTo(W - 52 - c, H - 52);
+    ctx.lineTo(W - 52, H - 52);
+    ctx.lineTo(W - 52, H - 52 - c);
+    ctx.stroke();
+  }
+
   function renderCertificateToCanvas(canvas, options) {
     const opts = options || {};
     const nameCheck = validateAndSanitizeName(opts.studentName);
@@ -175,10 +302,11 @@
 
     const certLang = normalizeCertLang(opts.lang);
     const track = normalizeTrack(opts.track);
-    const lessonsCount = Number(opts.lessonsCount) > 0 ? Number(opts.lessonsCount) : 3;
+    const trackMeta = TRACK_META[track] || TRACK_META.python;
     const estimatedHours =
-      Number(opts.estimatedHours) > 0 ? Number(opts.estimatedHours) : lessonsCount * 2;
+      Number(opts.estimatedHours) > 0 ? Number(opts.estimatedHours) : trackMeta.defaultHours;
     const formattedDate = formatCompletionDate(opts.completionDate, certLang);
+    const uiFont = 'system-ui, -apple-system, sans-serif';
 
     canvas.width = CANVAS_WIDTH;
     canvas.height = CANVAS_HEIGHT;
@@ -186,204 +314,129 @@
     const W = CANVAS_WIDTH;
     const H = CANVAS_HEIGHT;
 
-    // 1. Fundo creme institucional
-    ctx.fillStyle = '#FAF7F2';
-    ctx.fillRect(0, 0, W, H);
+    // 1. Fundo + elementos de design sutis
+    drawBackgroundDecor(ctx, W, H);
 
-    // Detalhes geométricos sutis nos cantos
-    ctx.fillStyle = '#FFF4CC';
-    ctx.beginPath();
-    ctx.arc(140, 120, 220, 0, Math.PI * 2);
-    ctx.fill();
+    // 2. Logo oficial + Nome da plataforma centralizados
+    const logoSize = 62;
+    ctx.font = `700 32px ${uiFont}`;
+    const brandText = tLang(certLang, 'certificate.canvas.brand');
+    const brandWidth = ctx.measureText(brandText).width;
+    const totalHeaderWidth = logoSize + 18 + brandWidth;
+    const startX = (W - totalHeaderWidth) / 2;
 
-    ctx.fillStyle = '#DDFBF4';
-    ctx.beginPath();
-    ctx.arc(W - 140, H - 120, 250, 0, Math.PI * 2);
-    ctx.fill();
+    drawPlatformLogo(ctx, startX, 102, logoSize);
 
-    // Cartão principal branco com borda dupla Navy + Sol
-    drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 34);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#131B3A';
-    ctx.stroke();
-
-    drawRoundedRect(ctx, 78, 78, W - 156, H - 156, 24);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#FFC633';
-    ctx.stroke();
-
-    // 2. Cabeçalho: logo vetorial (>_ ) + nome do projeto + selo de conclusão
-    drawRoundedRect(ctx, 128, 122, 86, 86, 22);
-    ctx.fillStyle = '#131B3A';
-    ctx.fill();
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.moveTo(152, 148);
-    ctx.lineTo(170, 166);
-    ctx.lineTo(152, 184);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#5EEAD4';
-    ctx.beginPath();
-    ctx.moveTo(174, 186);
-    ctx.lineTo(194, 186);
-    ctx.stroke();
-
+    ctx.fillStyle = '#15203B';
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#131B3A';
-    ctx.font = '800 26px "Poppins", "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.brand'), 234, 160);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(brandText, startX + logoSize + 18, 102 + logoSize / 2 + 1);
 
-    ctx.fillStyle = '#475569';
-    ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.brandSub'), 234, 190);
-
-    // Selo no canto superior direito
-    const badgeText = tLang(certLang, 'certificate.canvas.badge');
-    ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-    const badgeW = Math.max(280, Math.min(440, ctx.measureText(badgeText).width + 64));
-    const badgeX = W - 128 - badgeW;
-    drawRoundedRect(ctx, badgeX, 134, badgeW, 56, 28);
-    ctx.fillStyle = '#DDFBF4';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#5EEAD4';
-    ctx.stroke();
-
+    // 3. Badge superior
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#131B3A';
-    ctx.fillText(badgeText, badgeX + badgeW / 2, 169);
+    ctx.fillStyle = '#64748B';
+    ctx.font = `600 17px ${uiFont}`;
+    ctx.fillText(tLang(certLang, 'certificate.canvas.badge'), W / 2, 198);
 
-    // 3. Título principal do certificado
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#131B3A';
+    // 4. Título principal
     const headingFit = fitTextToWidth(
       ctx,
       tLang(certLang, 'certificate.canvas.heading'),
-      1180,
-      54,
-      36,
+      W - 160,
+      46,
+      30,
       '800',
-      '"Poppins", "Plus Jakarta Sans", sans-serif'
+      uiFont
     );
-    ctx.font = `800 ${headingFit.fontSize}px "Poppins", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText(headingFit.text, W / 2, 315);
+    ctx.fillStyle = '#193DD0';
+    ctx.font = `800 ${headingFit.fontSize}px ${uiFont}`;
+    ctx.fillText(headingFit.text, W / 2, 286);
 
-    // Barra decorativa dupla
-    drawRoundedRect(ctx, W / 2 - 110, 342, 140, 8, 4);
-    ctx.fillStyle = '#FFC633';
-    ctx.fill();
-    drawRoundedRect(ctx, W / 2 + 40, 342, 70, 8, 4);
-    ctx.fillStyle = '#5EEAD4';
-    ctx.fill();
-
-    // 4. Corpo com nome ajustado automaticamente
+    // 5. Texto introdutório
     ctx.fillStyle = '#475569';
-    ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.certifiesThat'), W / 2, 428);
+    ctx.font = `400 28px ${uiFont}`;
+    ctx.fillText(tLang(certLang, 'certificate.canvas.certifiesThat'), W / 2, 372);
 
+    // 6. Nome do aluno (ajusta fonte e trunca automaticamente)
     const nameFit = fitTextToWidth(
       ctx,
       nameCheck.value,
-      1180,
-      68,
-      28,
+      W - 260,
+      72,
+      36,
       '800',
-      '"Poppins", "Plus Jakarta Sans", sans-serif'
+      uiFont
     );
-    ctx.fillStyle = '#131B3A';
-    ctx.font = `800 ${nameFit.fontSize}px "Poppins", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText(nameFit.text, W / 2, 522);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `800 ${nameFit.fontSize}px ${uiFont}`;
+    ctx.fillText(nameFit.text, W / 2, 466);
 
-    // Linha dourada sob o nome
-    const measuredNameW = Math.min(1140, Math.max(460, ctx.measureText(nameFit.text).width + 80));
-    ctx.strokeStyle = '#FFC633';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - measuredNameW / 2, 550);
-    ctx.lineTo(W / 2 + measuredNameW / 2, 550);
-    ctx.stroke();
+    // Linha decorativa sob o nome (usando amarelo ouro + menta do logo)
+    const lineGrad = ctx.createLinearGradient(W / 2 - 280, 0, W / 2 + 280, 0);
+    lineGrad.addColorStop(0, 'transparent');
+    lineGrad.addColorStop(0.35, '#FACC15');
+    lineGrad.addColorStop(0.65, '#5EEAD4');
+    lineGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = lineGrad;
+    ctx.fillRect(W / 2 - 280, 518, 560, 4);
 
-    // Texto de conclusão + trilha
-    ctx.fillStyle = '#334155';
-    ctx.font = '500 27px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.completedIntro'), W / 2, 618);
+    // 7. Descrição + Pill da Trilha
+    ctx.fillStyle = '#475569';
+    ctx.font = `400 28px ${uiFont}`;
+    ctx.fillText(tLang(certLang, 'certificate.canvas.completedIntro'), W / 2, 592);
 
-    const trackTitle = tLang(certLang, 'certificate.canvas.trackPython');
-    ctx.font = '800 32px "Poppins", "Plus Jakarta Sans", sans-serif';
-    const trackPillW = Math.min(920, Math.max(420, ctx.measureText(trackTitle).width + 96));
-    drawRoundedRect(ctx, W / 2 - trackPillW / 2, 648, trackPillW, 68, 20);
-    ctx.fillStyle = '#131B3A';
+    const trackTitle = tLang(certLang, trackMeta.key);
+    const trackFit = fitTextToWidth(ctx, trackTitle, W - 260, 34, 22, '700', uiFont);
+    ctx.font = `700 ${trackFit.fontSize}px ${uiFont}`;
+    const trackWidth = ctx.measureText(trackFit.text).width + 88;
+    ctx.fillStyle = '#FFFFFF';
+    drawRoundedRect(ctx, W / 2 - trackWidth / 2, 636, trackWidth, 74, 16);
     ctx.fill();
-
-    ctx.fillStyle = '#FFC633';
-    ctx.fillText(trackTitle, W / 2, 693);
-
-    ctx.fillStyle = '#334155';
-    ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.completedOutro'), W / 2, 764);
-
-    // 5. Rodapé com 3 colunas (Data, Carga horária, Coordenação/Assinatura)
-    ctx.strokeStyle = 'rgba(19, 27, 58, 0.12)';
+    ctx.strokeStyle = '#CBD5E1';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(140, 825);
-    ctx.lineTo(W - 140, 825);
     ctx.stroke();
 
-    const colCenters = [340, W / 2, W - 340];
+    ctx.fillStyle = '#15203B';
+    ctx.fillText(trackFit.text, W / 2, 674);
 
-    // Coluna 1: Data
-    ctx.fillStyle = '#64748B';
-    ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.dateLabel'), colCenters[0], 875);
-    ctx.fillStyle = '#131B3A';
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(formattedDate, colCenters[0], 915);
-
-    // Coluna 2: Carga horária
-    const workloadText = tLang(certLang, 'certificate.canvas.workloadValue', {
+    // Carga horária
+    const hoursLabel = tLang(certLang, 'certificate.canvas.hoursLabel');
+    const hoursValue = tLang(certLang, 'certificate.canvas.hoursValue', {
       hours: estimatedHours,
-      lessons: lessonsCount,
     });
     ctx.fillStyle = '#64748B';
-    ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.workloadLabel'), colCenters[1], 875);
-    ctx.fillStyle = '#131B3A';
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(workloadText, colCenters[1], 915);
+    ctx.font = `500 22px ${uiFont}`;
+    ctx.fillText(`${hoursLabel} ${hoursValue}`, W / 2, 756);
 
-    // Coluna 3: Assinatura / Crédito do Projeto
+    // 8. Rodapé: Data à esquerda, Assinatura à direita
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `600 22px ${uiFont}`;
+    ctx.fillText(
+      `${tLang(certLang, 'certificate.canvas.dateLabel')} ${formattedDate}`,
+      130,
+      932
+    );
+
     ctx.fillStyle = '#64748B';
-    ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.signatureLabel'), colCenters[2], 875);
+    ctx.font = '400 18px monospace';
+    ctx.fillText('lucascomercialk-arch.github.io/tecnologia-para-todos', 130, 970);
 
-    ctx.strokeStyle = '#131B3A';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#94A3B8';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(colCenters[2] - 150, 922);
-    ctx.lineTo(colCenters[2] + 150, 922);
+    ctx.moveTo(W - 470, 912);
+    ctx.lineTo(W - 130, 912);
     ctx.stroke();
 
-    ctx.fillStyle = '#131B3A';
-    ctx.font = '800 22px "Poppins", "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.signatureName'), colCenters[2], 956);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `700 24px ${uiFont}`;
+    ctx.fillText(tLang(certLang, 'certificate.canvas.signatureName'), W - 300, 947);
 
-    ctx.fillStyle = '#475569';
-    ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.signatureRole'), colCenters[2], 982);
-
-    // Nota inferior
     ctx.fillStyle = '#64748B';
-    ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(tLang(certLang, 'certificate.canvas.footerNote'), W / 2, H - 102);
+    ctx.font = `400 18px ${uiFont}`;
+    ctx.fillText(tLang(certLang, 'certificate.canvas.signatureRole'), W - 300, 978);
 
     return {
       ok: true,
@@ -428,14 +481,19 @@
 
     const lessons = getTrackLessons();
     const lessonsCount = lessons.length || 3;
+    const defaultTrackHours =
+      track === 'python'
+        ? lessonsCount * 2
+        : (TRACK_META[track] && TRACK_META[track].defaultHours) || 6;
+    const estimatedHours =
+      Number(opts.estimatedHours) > 0 ? Number(opts.estimatedHours) : defaultTrackHours;
 
     try {
       renderCertificateToCanvas(canvas, {
         studentName: nameCheck.value,
         track,
         lang: certLang,
-        lessonsCount,
-        estimatedHours: lessonsCount * 2,
+        estimatedHours,
         completionDate: opts.completionDate || new Date(),
       });
       const dataUrl = canvas.toDataURL('image/png');
@@ -486,6 +544,37 @@
     counter.textContent = `${len}/${MAX_NAME_LEN}`;
   }
 
+  function updatePreview() {
+    if (typeof document === 'undefined') return;
+    const canvas = document.getElementById('cert-canvas');
+    const form = document.getElementById('cert-form');
+    const nameInput = document.getElementById('cert-student-name');
+    if (!canvas || !form) return;
+
+    const selectedLangEl = form.querySelector('input[name="cert-lang"]:checked');
+    const certLang = normalizeCertLang(selectedLangEl ? selectedLangEl.value : 'pt');
+    const rawName = nameInput ? nameInput.value : '';
+    const check = validateAndSanitizeName(rawName);
+    const previewName = check.ok
+      ? check.value
+      : tLang(certLang, 'certificate.canvas.previewFallbackName');
+    const lessons = getTrackLessons();
+    const defaultTrackHours =
+      activeTrack === 'python'
+        ? (lessons.length || 3) * 2
+        : (TRACK_META[activeTrack] && TRACK_META[activeTrack].defaultHours) || 6;
+
+    try {
+      renderCertificateToCanvas(canvas, {
+        studentName: previewName,
+        track: activeTrack,
+        lang: certLang,
+        estimatedHours: defaultTrackHours,
+        completionDate: new Date(),
+      });
+    } catch (_) {}
+  }
+
   function openModal(track) {
     const targetTrack = normalizeTrack(track);
     if (!isTrackComplete(targetTrack)) {
@@ -511,6 +600,7 @@
     if (nameInput) updateNameCounter(nameInput.value);
 
     modal.hidden = false;
+    updatePreview();
     if (nameInput) {
       setTimeout(() => nameInput.focus(), 10);
     }
@@ -540,6 +630,13 @@
       nameInput.addEventListener('input', () => {
         updateNameCounter(nameInput.value);
         showFormError('');
+        updatePreview();
+      });
+    }
+
+    if (form) {
+      form.querySelectorAll('input[name="cert-lang"]').forEach((radio) => {
+        radio.addEventListener('change', () => updatePreview());
       });
     }
 

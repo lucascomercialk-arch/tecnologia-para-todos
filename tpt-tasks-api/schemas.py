@@ -215,7 +215,7 @@ ALLOWED_METRIC_LANGS: tuple[str, ...] = ("pt", "es", "en")
 MAX_METRIC_META_BYTES = 512
 
 _ANON_ID_RE = re.compile(r"^usr_[a-f0-9]{8,16}$")
-_TRACK_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+_TRACK_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 _LESSON_ID_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
 _ERROR_TYPE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
 

@@ -15,7 +15,7 @@
   const STORAGE_KEY = 'tpt_progress';
   const DEFAULT_TRACK = 'python';
   const ANON_ID_RE = /^usr_[a-f0-9]{8,16}$/;
-  const TRACK_ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
+  const TRACK_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
   const LESSON_ID_RE = /^[a-z0-9_-]{1,32}$/;
 
   const TPT = (root.TPT = root.TPT || {});

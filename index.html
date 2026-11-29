@@ -622,6 +622,11 @@
 
         <div id="cert-form-error" role="alert" class="hidden rounded-xl bg-coral-soft border border-red-300 px-3.5 py-2.5 text-xs font-bold text-red-950"></div>
 
+        <div class="cert-preview-wrap">
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-2" data-i18n="certificate.previewLabel">Prévia do certificado</span>
+          <canvas id="cert-canvas" width="1600" height="1131" class="cert-preview-canvas" role="img" data-i18n-aria-label="certificate.previewLabel" aria-label="Prévia do certificado"></canvas>
+        </div>
+
         <div class="flex flex-wrap justify-end gap-2.5 pt-1">
           <button type="button" id="cert-cancel-btn" class="btn-soft text-sm" data-close-cert-modal="1" data-i18n="certificate.cancelBtn">Cancelar</button>
           <button type="submit" id="cert-download-btn" class="btn-cert-unlocked text-sm" data-i18n="certificate.downloadBtn">📥 Baixar Certificado (PNG)</button>
@@ -629,8 +634,6 @@
       </form>
     </div>
   </div>
-
-  <canvas id="cert-canvas" width="1600" height="1131" hidden aria-hidden="true"></canvas>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
