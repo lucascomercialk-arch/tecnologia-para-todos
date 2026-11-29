@@ -117,6 +117,21 @@ window.TPT_LESSONS = [
           { emoji: '🌍', label: 'Mostre o seu país' },
           { emoji: '💬', label: 'Mostre uma frase sobre você' },
         ],
+        miniChallenge: {
+          question: 'Você quer pedir a idade da pessoa e usar esse número em uma conta. Qual linha faz isso do jeito certo?',
+          options: [
+            { id: 'a', label: 'idade = str(input("Sua idade: "))' },
+            { id: 'b', label: 'idade = int(input("Sua idade: "))' },
+            { id: 'c', label: 'idade = print(input("Sua idade: "))' },
+          ],
+          answer: 'b',
+          hints: [
+            'Lembre que input() sempre devolve texto (str), mesmo quando a pessoa digita números.',
+            'Para fazer contas depois, precisamos converter esse texto para número inteiro.',
+            'Envolva o input(...) com int(...) para guardar um número inteiro na variável.',
+          ],
+          explanation: 'input() devolve texto e int() converte esse texto em número inteiro para usar em contas.',
+        },
         playground: `# Desafio 1 ⚡\n# Troque os textos pelos seus dados e clique em ▶ Rodar Código\n\nprint("Meu nome é ...")\nprint("Eu sou de ...")\nprint("...")`,
       },
       {
@@ -413,6 +428,22 @@ window.TPT_LESSONS = [
           { emoji: '➕', label: 'Adicione mais uma com append()' },
           { emoji: '📏', label: 'Mostre o total com len()' },
         ],
+        miniChallenge: {
+          question: 'Observe o código abaixo. O que será mostrado na tela quando ele rodar?',
+          code: `cidades = ["Recife", "Curitiba", "Salvador"]\ncidades.append("Manaus")\nprint(cidades[0], len(cidades))`,
+          options: [
+            { id: 'a', label: 'Curitiba 3' },
+            { id: 'b', label: 'Recife 4' },
+            { id: 'c', label: 'Manaus 4' },
+          ],
+          answer: 'b',
+          hints: [
+            'Em listas de Python, a contagem das posições (índices) começa no 0, não no 1.',
+            'cidades[0] pega o primeiro item da lista, e append() adiciona o novo item no final.',
+            'Com "Manaus" adicionada no fim, a lista fica com 4 itens; veja qual cidade está na posição [0].',
+          ],
+          explanation: 'cidades[0] é "Recife" (primeira posição) e, depois do append("Manaus"), len(cidades) retorna 4.',
+        },
         playground: `# Desafio 2 ⚡\n# 1. Crie uma lista com 3 cidades que você conhece\ncidades = ["...", "...", "..."]\n\n# 2. Mostre a primeira cidade\n\n\n# 3. Adicione mais uma cidade com append()\n\n\n# 4. Mostre quantas cidades tem com len()\n`,
       },
       {
@@ -692,6 +723,21 @@ window.TPT_LESSONS = [
           { emoji: '⏱️', label: 'Faça uma contagem 3, 2, 1 com sleep(0.5)' },
           { emoji: '🏆', label: 'Sorteie e mostre quem ganhou com choice()' },
         ],
+        miniChallenge: {
+          question: 'Você criou nomes = ["Ana", "Bruno", "Carlos", "Diana"]. Qual comando sorteia um nome dessa lista?',
+          options: [
+            { id: 'a', label: 'random.randint(nomes)' },
+            { id: 'b', label: 'random.choice(nomes)' },
+            { id: 'c', label: 'time.sleep(nomes)' },
+          ],
+          answer: 'b',
+          hints: [
+            'A biblioteca time serve para pausas; sorteios ficam na biblioteca random.',
+            'randint() sorteia entre dois números inteiros, não diretamente de uma lista de textos.',
+            'Use a função de random cujo nome em inglês significa “escolher” passando a lista nomes.',
+          ],
+          explanation: 'random.choice(nomes) sorteia aleatoriamente um item da lista nomes.',
+        },
         playground: `# Desafio: Simulador de Sorteio ⚡\nimport random\nimport time\n\nnome_participantes = ["Ana", "Bruno", "Carlos", "Diana"]\n\nprint("🎉 Iniciando o sorteio...")\nfor numero in [3, 2, 1]:\n    print(numero)\n    time.sleep(0.5)\n\nvencedor = random.choice(nome_participantes)\nprint("🏆 Resultado:", vencedor)\n`,
       },
       {
