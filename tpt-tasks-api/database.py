@@ -10,7 +10,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from schemas import ALLOWED_MODULES, ALLOWED_PRIORITIES, ALLOWED_STATUSES
+from schemas import (
+    ALLOWED_METRIC_EVENTS,
+    ALLOWED_MODULES,
+    ALLOWED_PRIORITIES,
+    ALLOWED_STATUSES,
+)
 
 PUBLIC_COLUMNS = (
     "id",
@@ -61,6 +66,7 @@ class TaskDatabase:
         modules_sql = ", ".join(f"'{m}'" for m in ALLOWED_MODULES)
         priorities_sql = ", ".join(f"'{p}'" for p in ALLOWED_PRIORITIES)
         statuses_sql = ", ".join(f"'{s}'" for s in ALLOWED_STATUSES)
+        metric_events_sql = ", ".join(f"'{e}'" for e in ALLOWED_METRIC_EVENTS)
 
         with closing(self._connect()) as conn:
             with conn:
@@ -85,6 +91,26 @@ class TaskDatabase:
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);")
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at DESC);"
+                )
+                conn.execute(
+                    f"""
+                    CREATE TABLE IF NOT EXISTS metrics_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        event_type TEXT NOT NULL CHECK (event_type IN ({metric_events_sql})),
+                        anon_id TEXT NOT NULL CHECK (length(anon_id) BETWEEN 12 AND 20),
+                        meta_json TEXT NOT NULL DEFAULT '{{}}' CHECK (length(CAST(meta_json AS BLOB)) <= 512),
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_metrics_created_at ON metrics_events(created_at DESC);"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_metrics_event_type ON metrics_events(event_type);"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_metrics_anon_id ON metrics_events(anon_id);"
                 )
 
         if self.db_path != ":memory:" and os.name == "posix":
@@ -224,3 +250,66 @@ class TaskDatabase:
             with conn:
                 cursor = conn.execute("DELETE FROM tasks WHERE id = ?;", (task_id,))
                 return cursor.rowcount > 0
+
+    @staticmethod
+    def _prune_metrics_locked(
+        conn: sqlite3.Connection,
+        retention_days: int,
+        max_rows: int,
+    ) -> int:
+        """Remove registros de métricas antigos e limita o total de linhas no banco."""
+        deleted = 0
+        if retention_days > 0:
+            cur_age = conn.execute(
+                "DELETE FROM metrics_events WHERE created_at < datetime('now', ?);",
+                (f"-{int(retention_days)} days",),
+            )
+            deleted += max(0, cur_age.rowcount)
+
+        if max_rows > 0:
+            cur_cap = conn.execute(
+                """
+                DELETE FROM metrics_events
+                WHERE id <= (
+                    SELECT id FROM metrics_events
+                    ORDER BY id DESC
+                    LIMIT 1 OFFSET ?
+                );
+                """,
+                (int(max_rows),),
+            )
+            deleted += max(0, cur_cap.rowcount)
+        return deleted
+
+    def prune_metrics_events(
+        self,
+        retention_days: int = 180,
+        max_rows: int = 100_000,
+    ) -> int:
+        """Executa limpeza por retenção temporal e limite máximo de linhas."""
+        with closing(self._connect()) as conn:
+            with conn:
+                return self._prune_metrics_locked(conn, retention_days, max_rows)
+
+    def record_metric_event(
+        self,
+        event_type: str,
+        anon_id: str,
+        meta_json: str,
+        *,
+        retention_days: int = 180,
+        max_rows: int = 100_000,
+    ) -> int:
+        """Registra um evento anônimo de métrica e aplica retenção em transação única."""
+        with closing(self._connect()) as conn:
+            with conn:
+                cursor = conn.execute(
+                    """
+                    INSERT INTO metrics_events (event_type, anon_id, meta_json)
+                    VALUES (?, ?, ?);
+                    """,
+                    (event_type, anon_id, meta_json),
+                )
+                event_id = int(cursor.lastrowid or 0)
+                self._prune_metrics_locked(conn, retention_days, max_rows)
+                return event_id

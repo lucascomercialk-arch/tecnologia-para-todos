@@ -69,6 +69,10 @@ class Settings:
     mutation_rate_limit_max: int = 30
     admin_fail_limit_max: int = 10
     admin_fail_window_seconds: int = 900
+    metrics_rate_limit_max: int = 30
+    metrics_rate_limit_window_seconds: int = 60
+    metrics_retention_days: int = 180
+    metrics_max_rows: int = 100_000
     log_level: str = "INFO"
 
 
@@ -198,6 +202,14 @@ def validate_settings(settings: Settings) -> Settings:
         raise ConfigurationError("ADMIN_FAIL_LIMIT_MAX deve ser maior ou igual a 1.")
     if settings.admin_fail_window_seconds < 1:
         raise ConfigurationError("ADMIN_FAIL_WINDOW_SECONDS deve ser maior ou igual a 1.")
+    if settings.metrics_rate_limit_max < 1:
+        raise ConfigurationError("METRICS_RATE_LIMIT_MAX deve ser maior ou igual a 1.")
+    if settings.metrics_rate_limit_window_seconds < 1:
+        raise ConfigurationError("METRICS_RATE_LIMIT_WINDOW_SECONDS deve ser maior ou igual a 1.")
+    if settings.metrics_retention_days < 1:
+        raise ConfigurationError("METRICS_RETENTION_DAYS deve ser maior ou igual a 1.")
+    if settings.metrics_max_rows < 100:
+        raise ConfigurationError("METRICS_MAX_ROWS deve ser maior ou igual a 100.")
     if settings.max_open_tasks_for_github < 0:
         raise ConfigurationError("MAX_OPEN_TASKS_FOR_GITHUB deve ser maior ou igual a 0.")
     if settings.max_request_body_bytes < 1024:
@@ -269,6 +281,10 @@ def load_settings(env_path: Optional[Path] = None, auto_write_env: Optional[bool
         mutation_rate_limit_max=_parse_int_env("MUTATION_RATE_LIMIT_MAX", 30),
         admin_fail_limit_max=_parse_int_env("ADMIN_FAIL_LIMIT_MAX", 10),
         admin_fail_window_seconds=_parse_int_env("ADMIN_FAIL_WINDOW_SECONDS", 900),
+        metrics_rate_limit_max=_parse_int_env("METRICS_RATE_LIMIT_MAX", 30),
+        metrics_rate_limit_window_seconds=_parse_int_env("METRICS_RATE_LIMIT_WINDOW_SECONDS", 60),
+        metrics_retention_days=_parse_int_env("METRICS_RETENTION_DAYS", 180),
+        metrics_max_rows=_parse_int_env("METRICS_MAX_ROWS", 100_000),
         trust_proxy_headers=_parse_bool_env("TRUST_PROXY_HEADERS", False),
         max_request_body_bytes=_parse_int_env("MAX_REQUEST_BODY_BYTES", 16384),
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
