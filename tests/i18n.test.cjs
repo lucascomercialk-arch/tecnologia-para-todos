@@ -319,6 +319,7 @@ async function main() {
       'index.html',
       'js/app.js',
       'js/progress.js',
+      'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -386,6 +387,7 @@ async function main() {
     const jsFiles = [
       'js/app.js',
       'js/progress.js',
+      'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -393,9 +395,10 @@ async function main() {
       'js/pyodide-worker.js',
     ];
     const patterns = [
-      /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
-      /\bmessageKey\s*:\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
-      /\bkey\s*:\s*['"]((?:a11y|header|home|lessons|progress|glossary|playground|issues|tasksApi|footer)\.[a-zA-Z0-9_.-]+)['"]/gm,
+      /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|tLang|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /(?:^|[^.\w$])(?:TPT\.i18n\.)?(?:tForLang|tLang)\([^,]+,\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /\b(?:messageKey|errorKey)\s*:\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /\bkey\s*:\s*['"]((?:a11y|header|home|lessons|progress|certificate|glossary|playground|issues|tasksApi|footer)\.[a-zA-Z0-9_.-]+)['"]/gm,
       /\bsetExampleLabel\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
       /\bsetStatus\([^,]+,\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
     ];
@@ -507,8 +510,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, and js/progress.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js']) {
+  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, and js/certificate.js', () => {
+    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),

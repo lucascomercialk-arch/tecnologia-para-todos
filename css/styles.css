@@ -409,6 +409,45 @@ body { -webkit-tap-highlight-color: transparent; }
   cursor: not-allowed;
 }
 
+/* ---------- Modal de Certificado ---------- */
+.cert-modal {
+  position: fixed; inset: 0; z-index: 55;
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.cert-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 15, 36, .68);
+  backdrop-filter: blur(4px);
+}
+.cert-modal-card {
+  position: relative; z-index: 1; width: 100%; max-width: 32rem;
+  max-height: 92vh; overflow-y: auto;
+  background: #fff; color: var(--navy);
+  border: 1px solid rgba(19, 27, 58, .12); border-radius: 1.5rem;
+  padding: 1.5rem; box-shadow: 0 24px 60px -20px rgba(10, 15, 36, .65);
+}
+.cert-close-btn {
+  width: 2.25rem; height: 2.25rem; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: .75rem; font-weight: 800; font-size: 1rem;
+  color: rgba(19,27,58,.65); background: var(--creme); border: 1px solid rgba(19,27,58,.1);
+  transition: background .15s, color .15s;
+}
+.cert-close-btn:hover { background: #E9E3D5; color: var(--navy); }
+.cert-lang-option { cursor: pointer; display: block; }
+.cert-lang-pill {
+  display: flex; align-items: center; justify-content: center; gap: .35rem;
+  padding: .6rem .5rem; border-radius: .85rem; font-weight: 800; font-size: .82rem;
+  background: var(--creme); color: rgba(19,27,58,.75);
+  border: 2px solid rgba(19,27,58,.08); transition: all .15s; text-align: center;
+}
+.cert-lang-option input:checked + .cert-lang-pill {
+  background: var(--navy); color: #fff; border-color: var(--navy);
+  box-shadow: 0 6px 14px -8px rgba(19,27,58,.65);
+}
+.cert-lang-option input:focus-visible + .cert-lang-pill {
+  outline: 3px solid #FACC15; outline-offset: 2px;
+}
+
 /* =========================================================
    MODO ESCURO COMPLETO (html[data-theme="dark"])
    ========================================================= */
@@ -649,6 +688,33 @@ html[data-theme="dark"] .btn-cert-locked {
   background-color: #192344;
   color: #64748B;
   border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .cert-modal-card {
+  background-color: #121A33;
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .cert-modal-card .bg-creme {
+  background-color: #192344;
+}
+html[data-theme="dark"] .cert-close-btn {
+  background-color: #192344;
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .cert-close-btn:hover {
+  background-color: #22305A;
+  color: #fff;
+}
+html[data-theme="dark"] .cert-lang-pill {
+  background-color: #192344;
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .cert-lang-option input:checked + .cert-lang-pill {
+  background-color: #FACC15;
+  color: #0A0F24;
+  border-color: #FACC15;
 }
 html[data-theme="dark"] .toast {
   background-color: #1E293B;

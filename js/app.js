@@ -928,6 +928,7 @@
     }
     if (TPT.theme) TPT.theme.init();
     if (TPT.playground) TPT.playground.init();
+    if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
     renderLessons();
     renderGlossary();
