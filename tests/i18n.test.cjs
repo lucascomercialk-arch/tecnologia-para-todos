@@ -478,6 +478,45 @@ async function main() {
               }
             });
           }
+          if (card.miniChallenge) {
+            const mc = card.miniChallenge;
+            const trMc = trCard.miniChallenge;
+            if (!trMc || typeof trMc !== 'object') {
+              missingFields.push(`${lang}:${card.id}.miniChallenge`);
+            } else {
+              if (!trMc.question || !String(trMc.question).trim()) {
+                missingFields.push(`${lang}:${card.id}.miniChallenge.question`);
+              }
+              if (!trMc.explanation || !String(trMc.explanation).trim()) {
+                missingFields.push(`${lang}:${card.id}.miniChallenge.explanation`);
+              }
+              assert.equal(
+                trMc.options && trMc.options.length,
+                mc.options.length,
+                `miniChallenge option count mismatch on ${card.id} in ${lang}`
+              );
+              mc.options.forEach((opt, idx) => {
+                const trOpt = trMc.options[idx] || {};
+                if (trOpt.id !== opt.id) {
+                  missingFields.push(`${lang}:${card.id}.miniChallenge.options[${idx}].id`);
+                }
+                if (!trOpt.label || !String(trOpt.label).trim()) {
+                  missingFields.push(`${lang}:${card.id}.miniChallenge.options[${idx}].label`);
+                }
+              });
+              assert.equal(
+                trMc.hints && trMc.hints.length,
+                mc.hints.length,
+                `miniChallenge hints count mismatch on ${card.id} in ${lang}`
+              );
+              mc.hints.forEach((_, idx) => {
+                const trHint = trMc.hints[idx];
+                if (!trHint || !String(trHint).trim()) {
+                  missingFields.push(`${lang}:${card.id}.miniChallenge.hints[${idx}]`);
+                }
+              });
+            }
+          }
         }
       }
     }
