@@ -100,6 +100,94 @@ test.describe('Playground Python (execução, input interativo, erros e ações)
     await expect(page.locator('#pg-console')).toContainText('Console cleared');
 
     await page.click('#pg-clear-code');
+    await expect(page.locator('#pg-clear-confirm')).toBeVisible();
+    await page.click('#pg-clear-confirm-yes');
+    await expect(page.locator('#pg-clear-confirm')).toBeHidden();
     expect(await editor.inputValue()).toBe('');
+  });
+
+  test('salva rascunho automaticamente, restaura após recarregar e exige confirmação para limpar', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    await setupOfflineSafeRoutes(page);
+    await mockTasksApi(page);
+
+    await page.goto('/#playground');
+    const editor = page.locator('.fallback-editor');
+    await expect(editor).toBeVisible();
+
+    const customCode = 'fruta = "manga"\nprint("Sabor:", fruta)';
+    await editor.fill(customCode);
+    await expect(page.locator('#pg-autosave-status')).toContainText('Salvo automaticamente');
+
+    // Simula F5 e valida restauração completa do código
+    await page.reload();
+    await expect(editor).toBeVisible();
+    expect(await editor.inputValue()).toBe(customCode);
+    await expect(page.locator('#pg-autosave-status')).toContainText('restaurado');
+
+    // Cancelar limpeza preserva o código salvo
+    await page.click('#pg-clear-code');
+    await expect(page.locator('#pg-clear-confirm')).toBeVisible();
+    await page.click('#pg-clear-confirm-cancel');
+    await expect(page.locator('#pg-clear-confirm')).toBeHidden();
+    expect(await editor.inputValue()).toBe(customCode);
+
+    // Confirmar limpeza descarta rascunho e mantém vazio após F5
+    await page.click('#pg-clear-code');
+    await page.click('#pg-clear-confirm-yes');
+    expect(await editor.inputValue()).toBe('');
+    await page.reload();
+    expect(await editor.inputValue()).toBe('');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('oculta atalhos de símbolos no desktop e insere símbolos no cursor no celular sem substituir código', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    await setupOfflineSafeRoutes(page);
+    await mockTasksApi(page);
+
+    await page.goto('/#playground');
+    const editor = page.locator('.fallback-editor');
+    await expect(editor).toBeVisible();
+
+    const initialSize = page.viewportSize();
+    if (initialSize && initialSize.width >= 1024) {
+      await expect(page.locator('#pg-mobile-symbols')).toBeHidden();
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+
+    const bar = page.locator('#pg-mobile-symbols');
+    await expect(bar).toBeVisible();
+
+    await editor.fill('if True\n    x = ');
+    await editor.evaluate((el) => {
+      el.focus();
+      el.setSelectionRange(7, 7);
+    });
+    await bar.locator('[data-insert-symbol=":"]').click();
+    expect(await editor.inputValue()).toBe('if True:\n    x = ');
+
+    // Move cursor para o fim e insere [] () {} e aspas sem apagar o código anterior
+    await editor.evaluate((el) => {
+      const len = el.value.length;
+      el.focus();
+      el.setSelectionRange(len, len);
+    });
+    for (const sym of ['[', ']', '(', ')', '{', '}', "'", '"']) {
+      await bar.locator(`[data-insert-symbol=${JSON.stringify(sym)}]`).click();
+    }
+    expect(await editor.inputValue()).toBe('if True:\n    x = [](){}\'"');
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+    expect(pageErrors).toEqual([]);
   });
 });
