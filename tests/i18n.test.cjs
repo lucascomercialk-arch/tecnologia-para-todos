@@ -319,6 +319,7 @@ async function main() {
       'index.html',
       'js/app.js',
       'js/progress.js',
+      'js/telemetry.js',
       'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
@@ -387,6 +388,7 @@ async function main() {
     const jsFiles = [
       'js/app.js',
       'js/progress.js',
+      'js/telemetry.js',
       'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
@@ -510,8 +512,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, and js/certificate.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js']) {
+  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, and js/telemetry.js', () => {
+    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),

@@ -158,6 +158,13 @@
     if (!options.keepScroll) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    if (TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
+      TPT.telemetry.trackEvent('tab_view', {
+        tab: target,
+        lang: currentLang(),
+      });
+    }
   }
 
   /** Carrega um código no Playground e muda para a aba Playground */
@@ -866,6 +873,13 @@
           const stats = getTrackProgressStats('python');
           if (res.completed) {
             showToast(stats.isComplete ? t('progress.trackCompleteToast') : t('progress.markedDoneToast'));
+            if (res.changed && TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
+              TPT.telemetry.trackEvent('lesson_completed', {
+                track: 'python',
+                lesson_id: lessonId,
+                lang: currentLang(),
+              });
+            }
           } else {
             showToast(t('progress.markedUndoneToast'));
           }
