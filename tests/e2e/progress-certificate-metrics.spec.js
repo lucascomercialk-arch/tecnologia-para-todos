@@ -85,7 +85,8 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
         await expect(page.locator('#certificate-modal')).toBeVisible();
       }
       await page.fill('#cert-student-name', sc.name);
-      await page.locator(`#cert-form input[name="cert-lang"][value="${sc.lang}"]`).check({ force: true });
+      await page.locator(`#cert-form label.cert-lang-option:has(input[value="${sc.lang}"])`).click();
+      await expect(page.locator(`#cert-form input[name="cert-lang"][value="${sc.lang}"]`)).toBeChecked();
 
       const [download] = await Promise.all([
         page.waitForEvent('download'),
@@ -109,24 +110,24 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     const metricsMock = await mockMetricsApi(page, { mode: 'online' });
 
     await page.goto('/');
-    await expect.poll(() => metricsMock.events.some((e) => e.event_type === 'tab_view' && e.meta.tab === 'inicio')).toBe(true);
+    await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'tab_view' && e.meta.tab === 'inicio')).toBe(true);
 
     // Troca para aba Aulas e conclui Aula 1 (cliques repetidos na mesma aula sofrem debounce no cliente)
     await page.click('#tab-aulas');
-    await expect.poll(() => metricsMock.events.some((e) => e.event_type === 'tab_view' && e.meta.tab === 'aulas')).toBe(true);
+    await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'tab_view' && e.meta.tab === 'aulas')).toBe(true);
 
     await page.click('#lesson-complete-btn'); // marca concluída -> envia
     await page.click('#lesson-complete-btn'); // desmarca
     await page.click('#lesson-complete-btn'); // marca novamente em <1s -> bloqueado pelo debounce
 
-    await expect.poll(() => metricsMock.events.filter((e) => e.event_type === 'lesson_completed').length).toBe(1);
+    await expect.poll(async () => (await metricsMock.getEvents()).filter((e) => e.event_type === 'lesson_completed').length).toBe(1);
 
     // Conclui Aula 2 e Aula 3 para emitir certificado e verifica playground_run (sucesso e erro)
     await page.click('[data-select-lesson="aula-2"]');
     await page.click('#lesson-complete-btn');
     await page.click('[data-select-lesson="aula-3"]');
     await page.click('#lesson-complete-btn');
-    await expect.poll(() => metricsMock.events.filter((e) => e.event_type === 'lesson_completed').length).toBe(3);
+    await expect.poll(async () => (await metricsMock.getEvents()).filter((e) => e.event_type === 'lesson_completed').length).toBe(3);
 
     // Emite certificado (nome nunca deve ir para meta)
     await page.click('#open-certificate-btn');
@@ -136,7 +137,7 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
       page.click('#cert-download-btn'),
     ]);
     expect(dl.suggestedFilename()).toBe('certificado-python-tecnologia-para-todos.png');
-    await expect.poll(() => metricsMock.events.some((e) => e.event_type === 'certificate_issued')).toBe(true);
+    await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'certificate_issued')).toBe(true);
 
     // Playground: execução com sucesso e com erro
     await page.click('#tab-playground');
@@ -144,21 +145,22 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     await expect(editor).toBeVisible();
     await editor.fill('print("Segredo privado")');
     await page.click('#pg-run');
-    await expect.poll(() => metricsMock.events.some((e) => e.event_type === 'playground_run' && e.meta.success === true)).toBe(true);
+    await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'playground_run' && e.meta.success === true)).toBe(true);
 
     await page.waitForTimeout(1600); // aguarda janela de debounce do playground_run (1500ms)
     await editor.fill('import modulo_inexistente');
     await page.click('#pg-run');
-    await expect.poll(() =>
-      metricsMock.events.some((e) => e.event_type === 'playground_run' && e.meta.success === false && e.meta.error_type === 'ModuleNotFoundError')
+    await expect.poll(async () =>
+      (await metricsMock.getEvents()).some((e) => e.event_type === 'playground_run' && e.meta.success === false && e.meta.error_type === 'ModuleNotFoundError')
     ).toBe(true);
 
     // Garante que nenhum evento contém dados pessoais ou código-fonte
-    const serializedAll = JSON.stringify(metricsMock.events);
+    const capturedEvents = await metricsMock.getEvents();
+    const serializedAll = JSON.stringify(capturedEvents);
     expect(serializedAll).not.toContain('Lucas Rafael Kammer');
     expect(serializedAll).not.toContain('Segredo privado');
     expect(serializedAll).not.toContain('modulo_inexistente');
-    for (const ev of metricsMock.events) {
+    for (const ev of capturedEvents) {
       expect(ev.anon_id).toMatch(/^usr_[a-f0-9]{8,16}$/);
     }
     expect(pageErrors).toEqual([]);

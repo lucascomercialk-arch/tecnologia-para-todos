@@ -368,7 +368,43 @@ async function mockMetricsApi(page, { mode = 'online' } = {}) {
     mode,
     events: [],
     requests: [],
+    async getEvents() {
+      if (state.mode !== 'online') return [];
+      let beaconRaw = [];
+      try {
+        beaconRaw = await page.evaluate(() =>
+          Array.isArray(window.__tptBeacons) ? window.__tptBeacons.slice() : []
+        );
+      } catch (_) {
+        beaconRaw = [];
+      }
+      if (state.events.length >= beaconRaw.length && state.events.length > 0) {
+        return state.events.slice();
+      }
+      const parsedBeacons = [];
+      for (const raw of beaconRaw) {
+        try {
+          const item = JSON.parse(raw);
+          if (item && typeof item.event_type === 'string') parsedBeacons.push(item);
+        } catch (_) {}
+      }
+      return parsedBeacons;
+    },
   };
+
+  await page.addInitScript(() => {
+    window.__tptBeacons = [];
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const origSendBeacon = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = function (url, data) {
+        const ok = origSendBeacon(url, data);
+        if (ok && String(url).includes('/api/metrics') && typeof data === 'string') {
+          window.__tptBeacons.push(data);
+        }
+        return ok;
+      };
+    }
+  });
 
   await page.route('**/api/metrics', async (route) => {
     const req = route.request();
@@ -400,8 +436,13 @@ async function mockMetricsApi(page, { mode = 'online' } = {}) {
 
     let parsed = null;
     try {
-      const raw = req.postData() || '{}';
-      parsed = JSON.parse(raw);
+      const raw = req.postData();
+      if (raw) {
+        const candidate = JSON.parse(raw);
+        if (candidate && typeof candidate.event_type === 'string') {
+          parsed = candidate;
+        }
+      }
     } catch (_) {
       parsed = null;
     }

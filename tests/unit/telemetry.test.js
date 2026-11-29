@@ -20,8 +20,8 @@ function loadTelemetryContext({ sendBeacon, fetchImpl, onLine = true } = {}) {
 describe('js/telemetry.js — envio fire-and-forget e debounce', () => {
   it('envia evento via navigator.sendBeacon com anon_id válido e meta na allowlist', async () => {
     const sent = [];
-    const sendBeacon = vi.fn((url, blob) => {
-      sent.push({ url, blob });
+    const sendBeacon = vi.fn((url, data) => {
+      sent.push({ url, data });
       return true;
     });
     const fetchMock = vi.fn(async () => ({ ok: true }));
@@ -38,8 +38,9 @@ describe('js/telemetry.js — envio fire-and-forget e debounce', () => {
     expect(sendBeacon).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(sent[0].url).toBe('http://localhost:3050/api/metrics');
+    expect(typeof sent[0].data).toBe('string');
 
-    const payload = JSON.parse(await sent[0].blob.text());
+    const payload = JSON.parse(sent[0].data);
     expect(payload.event_type).toBe('tab_view');
     expect(payload.anon_id).toMatch(/^usr_[a-f0-9]{8,16}$/);
     expect(payload.meta).toEqual({ tab: 'aulas', lang: 'pt' });

@@ -185,12 +185,10 @@
 
       if (
         typeof navigator !== 'undefined' &&
-        typeof navigator.sendBeacon === 'function' &&
-        typeof Blob !== 'undefined'
+        typeof navigator.sendBeacon === 'function'
       ) {
         try {
-          const blob = new Blob([payload], { type: 'text/plain;charset=UTF-8' });
-          if (navigator.sendBeacon(endpoint, blob)) {
+          if (navigator.sendBeacon(endpoint, payload)) {
             return true;
           }
         } catch (_) {}

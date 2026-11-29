@@ -138,7 +138,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .btn-outline-navy:hover { background: var(--navy); color: #fff; transform: translateY(-1px); }
 
 /* ---------- Aba Melhorias & Bugs ---------- */
-.issue-type-option { cursor: pointer; display: block; }
+.issue-type-option { position: relative; cursor: pointer; display: block; }
 .issue-type-pill {
   display: flex; align-items: center; justify-content: center; gap: .35rem;
   padding: .6rem .5rem; border-radius: .85rem; font-weight: 800; font-size: .82rem;
@@ -441,7 +441,7 @@ body { -webkit-tap-highlight-color: transparent; }
   transition: background .15s, color .15s;
 }
 .cert-close-btn:hover { background: #E9E3D5; color: var(--navy); }
-.cert-lang-option { cursor: pointer; display: block; }
+.cert-lang-option { position: relative; cursor: pointer; display: block; }
 .cert-lang-pill {
   display: flex; align-items: center; justify-content: center; gap: .35rem;
   padding: .6rem .5rem; border-radius: .85rem; font-weight: 800; font-size: .82rem;
