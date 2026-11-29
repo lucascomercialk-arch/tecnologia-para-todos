@@ -355,3 +355,32 @@ class MetricEventCreate(BaseModel):
     def to_meta_json(self) -> str:
         """Serializa os metadados normalizados em JSON compacto."""
         return json.dumps(self.meta, ensure_ascii=False, separators=(",", ":"))
+
+
+class PlaygroundRunsSummary(BaseModel):
+    """Resumo agregado de execuções do Playground."""
+
+    total: int
+    success: int
+    error: int
+    errors_by_type: dict[str, int]
+
+
+class CertificatesSummary(BaseModel):
+    """Resumo agregado de certificados emitidos por trilha e idioma."""
+
+    total: int
+    by_track: dict[str, int]
+    by_language: dict[str, int]
+
+
+class MetricsSummary(BaseModel):
+    """Resumo administrativo agregado das métricas anônimas da plataforma."""
+
+    total_events: int
+    unique_users: int
+    events_by_type: dict[str, int]
+    lessons_completed: dict[str, int]
+    tab_views: dict[str, int]
+    playground_runs: PlaygroundRunsSummary
+    certificates: CertificatesSummary

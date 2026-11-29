@@ -8,6 +8,11 @@ Backend leve e endurecido em **FastAPI + SQLite (WAL)** para centralizar as task
 
 - **Persistência resiliente:** SQLite nativo com `PRAGMA journal_mode=WAL;`, `foreign_keys=ON`, `CHECK` constraints de domínio/tamanho e permissão `0600` em sistemas POSIX.
 - **Privacidade:** `owner_id` nunca é exposto no `GET /api/tasks` nem nos retornos de `POST`/`PATCH`.
+- **Coletor de Métricas Anônimas (`POST /api/metrics` e `GET /api/admin/metrics`):**
+  - Tabela `metrics_events` no SQLite WAL com retenção automática por idade (`METRICS_RETENTION_DAYS`) e limite máximo de linhas (`METRICS_MAX_ROWS`);
+  - Allowlist fechada de eventos (`tab_view`, `lesson_completed`, `playground_run`, `certificate_issued`), validação estrita de `anon_id` (`^usr_[a-f0-9]{8,16}$`), limite de `512` bytes em `meta_json` e schemas dedicados por evento (`extra="forbid"`, sem aceitar código-fonte ou nomes pessoais);
+  - Rate limit dedicado por IP + `anon_id` (`METRICS_RATE_LIMIT_MAX` por `METRICS_RATE_LIMIT_WINDOW_SECONDS`), validação de origem (`Origin`) contra `CORS_ORIGINS` e compatibilidade com `navigator.sendBeacon` (`text/plain` e `application/json`);
+  - Resumo agregado protegido por `X-Admin-Key` em `GET /api/admin/metrics` (`401` sem chave, `403` inválida e bloqueio `429` após tentativas falhas).
 - **Validação na inicialização (*fail-fast*):** em `APP_ENV=production`, a API exige `ADMIN_KEY` forte (`>= 24` caracteres), proíbe curinga `*` e exige origens `https://` em `CORS_ORIGINS` (desativando `/docs`, `/redoc` e `/openapi.json`).
 - **Controle de propriedade:** apenas o navegador criador (`X-Client-Id` validado) pode editar título/descrição/módulo/prioridade ou excluir sua própria task; alterações de `status` exigem `X-Admin-Key` (comparação em tempo constante via `secrets.compare_digest`).
 - **Anti-abuso e limites:**
@@ -42,6 +47,10 @@ Backend leve e endurecido em **FastAPI + SQLite (WAL)** para centralizar as task
 | `ADMIN_FAIL_WINDOW_SECONDS` | `900` | Janela do bloqueio contra força bruta admin |
 | `MAX_OPEN_TASKS_FOR_GITHUB` | `200` | Travamento de abertura automática de Issues no GitHub |
 | `MAX_REQUEST_BODY_BYTES` | `16384` | Tamanho máximo de payload aceito pela API |
+| `METRICS_RATE_LIMIT_MAX` | `30` | Máximo de eventos por janela em `POST /api/metrics` (por IP e `anon_id`) |
+| `METRICS_RATE_LIMIT_WINDOW_SECONDS` | `60` | Janela em segundos do rate limit de métricas |
+| `METRICS_RETENTION_DAYS` | `180` | Retenção máxima (em dias) dos eventos em `metrics_events` |
+| `METRICS_MAX_ROWS` | `100000` | Limite máximo de linhas mantidas em `metrics_events` |
 | `LOG_LEVEL` | `INFO` | Nível dos logs JSON (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) |
 
 ---

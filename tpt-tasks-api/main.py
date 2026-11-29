@@ -34,6 +34,7 @@ from schemas import (
     ALLOWED_MODULES,
     ALLOWED_STATUSES,
     MetricEventCreate,
+    MetricsSummary,
     TaskCreate,
     TaskPublic,
     TaskUpdate,
@@ -779,6 +780,42 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             status_code=status.HTTP_201_CREATED,
             content={"status": "recorded", "id": event_id},
         )
+
+    @application.get("/api/admin/metrics", response_model=MetricsSummary)
+    def get_admin_metrics(
+        request: Request,
+        days: Optional[int] = Query(default=None, ge=1, le=3650),
+        x_admin_key: Optional[str] = Header(default=None, alias="X-Admin-Key"),
+    ) -> dict[str, Any]:
+        request_id = _resolve_request_id(request)
+        client_ip = extract_client_ip(request, cfg.trust_proxy_headers)
+
+        limited, admin_retry = admin_fail_limiter.is_limited(f"admin_fail:{client_ip}")
+        if limited:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Muitas tentativas inválidas de chave administrativa. Tente mais tarde.",
+                headers={"Retry-After": str(admin_retry)},
+            )
+
+        if not x_admin_key or not x_admin_key.strip():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Header X-Admin-Key é obrigatório.",
+            )
+
+        if not is_admin_request(x_admin_key, cfg.admin_key):
+            admin_fail_limiter.record(f"admin_fail:{client_ip}")
+            logger.warning(
+                "Acesso administrativo negado em /api/admin/metrics.",
+                extra={"request_id": request_id},
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Chave administrativa inválida.",
+            )
+
+        return db.get_metrics_summary(days=days)
 
     return application
 

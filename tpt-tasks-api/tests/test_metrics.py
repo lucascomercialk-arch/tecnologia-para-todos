@@ -354,3 +354,92 @@ def test_metrics_config_validation_rejects_invalid_bounds(tmp_path: Path) -> Non
     with pytest.raises(ConfigurationError, match="METRICS_MAX_ROWS"):
         validate_settings(Settings(**base_kwargs, metrics_max_rows=50))
 
+
+def test_admin_metrics_auth_lockout_and_aggregation(tmp_path: Path) -> None:
+    admin_key = "super-secret-admin-key-very-strong-1234"
+    app = make_metrics_app(
+        tmp_path,
+        admin_key=admin_key,
+        admin_fail_limit_max=3,
+        metrics_rate_limit_max=50,
+    )
+    client = TestClient(app, client=("198.51.100.55", 50000))
+
+    # Sem X-Admin-Key -> 401
+    no_key = client.get("/api/admin/metrics")
+    assert no_key.status_code == 401
+    assert no_key.json()["error"]["code"] == "unauthorized"
+
+    # Popula eventos variados de 2 usuários distintos
+    events = [
+        {"event_type": "tab_view", "anon_id": "usr_aaaa1111", "meta": {"tab": "inicio", "lang": "pt"}},
+        {"event_type": "tab_view", "anon_id": "usr_aaaa1111", "meta": {"tab": "aulas", "lang": "pt"}},
+        {"event_type": "tab_view", "anon_id": "usr_bbbb2222", "meta": {"tab": "aulas", "lang": "es"}},
+        {"event_type": "lesson_completed", "anon_id": "usr_aaaa1111", "meta": {"track": "python", "lesson_id": "aula-1", "lang": "pt"}},
+        {"event_type": "lesson_completed", "anon_id": "usr_aaaa1111", "meta": {"track": "python", "lesson_id": "aula-2", "lang": "pt"}},
+        {"event_type": "lesson_completed", "anon_id": "usr_bbbb2222", "meta": {"track": "python", "lesson_id": "aula-1", "lang": "es"}},
+        {"event_type": "playground_run", "anon_id": "usr_aaaa1111", "meta": {"success": True, "lang": "pt"}},
+        {"event_type": "playground_run", "anon_id": "usr_bbbb2222", "meta": {"success": False, "error_type": "SyntaxError", "lang": "es"}},
+        {"event_type": "playground_run", "anon_id": "usr_bbbb2222", "meta": {"success": False, "error_type": "NameError", "lang": "es"}},
+        {"event_type": "certificate_issued", "anon_id": "usr_aaaa1111", "meta": {"track": "python", "lang": "pt"}},
+        {"event_type": "certificate_issued", "anon_id": "usr_bbbb2222", "meta": {"track": "python", "lang": "en"}},
+    ]
+    for ev in events:
+        res = client.post("/api/metrics", json=ev)
+        assert res.status_code == 201
+
+    # Insere também um evento antigo (40 dias atrás) para validar filtro ?days=
+    with closing(sqlite3.connect(app.state.settings.db_path)) as conn:
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO metrics_events (event_type, anon_id, meta_json, created_at)
+                VALUES ('tab_view', 'usr_cccc3333', '{"tab":"glossario"}', datetime('now', '-40 days'));
+                """
+            )
+
+    # Consulta autenticada (tudo)
+    resp = client.get("/api/admin/metrics", headers={"X-Admin-Key": admin_key})
+    assert resp.status_code == 200
+    summary = resp.json()
+    assert summary["total_events"] == 12
+    assert summary["unique_users"] == 3
+    assert summary["events_by_type"] == {
+        "tab_view": 4,
+        "lesson_completed": 3,
+        "playground_run": 3,
+        "certificate_issued": 2,
+    }
+    assert summary["lessons_completed"] == {"aula-1": 2, "aula-2": 1}
+    assert summary["tab_views"] == {"aulas": 2, "glossario": 1, "inicio": 1}
+    assert summary["playground_runs"] == {
+        "total": 3,
+        "success": 1,
+        "error": 2,
+        "errors_by_type": {"SyntaxError": 1, "NameError": 1},
+    }
+    assert summary["certificates"] == {
+        "total": 2,
+        "by_track": {"python": 2},
+        "by_language": {"pt": 1, "en": 1},
+    }
+
+    # Filtro ?days=7 exclui evento de 40 dias atrás
+    resp_7d = client.get("/api/admin/metrics?days=7", headers={"X-Admin-Key": admin_key})
+    assert resp_7d.status_code == 200
+    s7 = resp_7d.json()
+    assert s7["total_events"] == 11
+    assert s7["unique_users"] == 2
+    assert "glossario" not in s7["tab_views"]
+
+    # Chave errada -> 403 e lockout 429 após exceder admin_fail_limit_max
+    for idx in range(3):
+        bad = client.get("/api/admin/metrics", headers={"X-Admin-Key": f"wrong-{idx}"})
+        assert bad.status_code == 403
+        assert bad.json()["error"]["code"] == "forbidden"
+
+    locked = client.get("/api/admin/metrics", headers={"X-Admin-Key": admin_key})
+    assert locked.status_code == 429
+    assert locked.json()["error"]["code"] == "rate_limit_exceeded"
+    assert "Retry-After" in locked.headers
+
