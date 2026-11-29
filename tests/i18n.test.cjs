@@ -318,6 +318,9 @@ async function main() {
     const sourceFiles = [
       'index.html',
       'js/app.js',
+      'js/progress.js',
+      'js/telemetry.js',
+      'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -384,6 +387,9 @@ async function main() {
   await runTest('6. All literal translation keys in JS modules exist in pt, es, en', () => {
     const jsFiles = [
       'js/app.js',
+      'js/progress.js',
+      'js/telemetry.js',
+      'js/certificate.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -391,9 +397,10 @@ async function main() {
       'js/pyodide-worker.js',
     ];
     const patterns = [
-      /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
-      /\bmessageKey\s*:\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
-      /\bkey\s*:\s*['"]((?:a11y|header|home|lessons|glossary|playground|issues|tasksApi|footer)\.[a-zA-Z0-9_.-]+)['"]/gm,
+      /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|tLang|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /(?:^|[^.\w$])(?:TPT\.i18n\.)?(?:tForLang|tLang)\([^,]+,\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /\b(?:messageKey|errorKey)\s*:\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
+      /\bkey\s*:\s*['"]((?:a11y|header|home|lessons|progress|certificate|glossary|playground|issues|tasksApi|footer)\.[a-zA-Z0-9_.-]+)['"]/gm,
       /\bsetExampleLabel\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
       /\bsetStatus\([^,]+,\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
     ];
@@ -505,8 +512,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js and js/issues.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js']) {
+  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, and js/telemetry.js', () => {
+    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),

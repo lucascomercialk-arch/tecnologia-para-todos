@@ -363,7 +363,105 @@ async function mockTasksApi(page, initialTasks = []) {
   return state;
 }
 
+async function mockMetricsApi(page, { mode = 'online' } = {}) {
+  const state = {
+    mode,
+    events: [],
+    requests: [],
+    async getEvents() {
+      if (state.mode !== 'online') return [];
+      let beaconRaw = [];
+      try {
+        beaconRaw = await page.evaluate(() =>
+          Array.isArray(window.__tptBeacons) ? window.__tptBeacons.slice() : []
+        );
+      } catch (_) {
+        beaconRaw = [];
+      }
+      if (state.events.length >= beaconRaw.length && state.events.length > 0) {
+        return state.events.slice();
+      }
+      const parsedBeacons = [];
+      for (const raw of beaconRaw) {
+        try {
+          const item = JSON.parse(raw);
+          if (item && typeof item.event_type === 'string') parsedBeacons.push(item);
+        } catch (_) {}
+      }
+      return parsedBeacons;
+    },
+  };
+
+  await page.addInitScript(() => {
+    window.__tptBeacons = [];
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const origSendBeacon = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = function (url, data) {
+        const ok = origSendBeacon(url, data);
+        if (ok && String(url).includes('/api/metrics') && typeof data === 'string') {
+          window.__tptBeacons.push(data);
+        }
+        return ok;
+      };
+    }
+  });
+
+  await page.route('**/api/metrics', async (route) => {
+    const req = route.request();
+    const method = req.method().toUpperCase();
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+
+    if (method === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    if (state.mode === 'offline') {
+      await route.abort('failed');
+      return;
+    }
+
+    if (state.mode === 'http503') {
+      await route.fulfill({
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ detail: 'Service Unavailable' }),
+      });
+      return;
+    }
+
+    let parsed = null;
+    try {
+      const raw = req.postData();
+      if (raw) {
+        const candidate = JSON.parse(raw);
+        if (candidate && typeof candidate.event_type === 'string') {
+          parsed = candidate;
+        }
+      }
+    } catch (_) {
+      parsed = null;
+    }
+
+    state.requests.push({ method, contentType: req.headers()['content-type'] || '' });
+    if (parsed) state.events.push(parsed);
+
+    await route.fulfill({
+      status: 201,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'recorded', id: state.events.length }),
+    });
+  });
+
+  return state;
+}
+
 module.exports = {
   setupOfflineSafeRoutes,
   mockTasksApi,
+  mockMetricsApi,
 };

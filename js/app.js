@@ -158,6 +158,13 @@
     if (!options.keepScroll) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    if (TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
+      TPT.telemetry.trackEvent('tab_view', {
+        tab: target,
+        lang: currentLang(),
+      });
+    }
   }
 
   /** Carrega um código no Playground e muda para a aba Playground */
@@ -182,26 +189,222 @@
     return lessons.find((l) => l.id === currentLessonId) || lessons[0];
   }
 
+  function clearNode(node) {
+    if (!node) return;
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function getTrackProgressStats(track) {
+    const validIds = LESSONS.map((l) => l.id);
+    if (TPT.progress && typeof TPT.progress.getTrackStats === 'function') {
+      return TPT.progress.getTrackStats(validIds, track || 'python');
+    }
+    return {
+      track: track || 'python',
+      total: validIds.length,
+      completedCount: 0,
+      completedIds: [],
+      percent: 0,
+      isComplete: false,
+    };
+  }
+
+  function renderTrackProgress() {
+    const host = document.getElementById('track-progress-banner');
+    if (!host) return;
+    clearNode(host);
+
+    const stats = getTrackProgressStats('python');
+
+    const card = document.createElement('div');
+    card.className = 'track-progress-card';
+
+    const main = document.createElement('div');
+    main.className = 'track-progress-main';
+
+    const head = document.createElement('div');
+    head.className = 'track-progress-head';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'track-progress-title';
+    titleEl.textContent = t('progress.trackTitle');
+
+    const summaryEl = document.createElement('span');
+    summaryEl.id = 'track-progress-summary';
+    summaryEl.className = 'track-progress-summary';
+    summaryEl.textContent = t('progress.summary', {
+      done: stats.completedCount,
+      total: stats.total,
+      pct: stats.percent,
+    });
+
+    head.appendChild(titleEl);
+    head.appendChild(summaryEl);
+
+    const trackBar = document.createElement('div');
+    trackBar.className = 'progress-track';
+    trackBar.setAttribute('role', 'progressbar');
+    trackBar.setAttribute('aria-label', t('progress.barAria'));
+    trackBar.setAttribute('aria-valuemin', '0');
+    trackBar.setAttribute('aria-valuemax', '100');
+    trackBar.setAttribute('aria-valuenow', String(stats.percent));
+
+    const fill = document.createElement('div');
+    fill.id = 'track-progress-fill';
+    fill.className = 'progress-fill';
+    fill.style.width = `${stats.percent}%`;
+    trackBar.appendChild(fill);
+
+    main.appendChild(head);
+    main.appendChild(trackBar);
+
+    const ctaWrap = document.createElement('div');
+    ctaWrap.className = 'track-progress-cta';
+
+    const certBtn = document.createElement('button');
+    certBtn.type = 'button';
+    certBtn.id = 'open-certificate-btn';
+    certBtn.setAttribute('data-open-certificate', 'python');
+    certBtn.disabled = !stats.isComplete;
+    certBtn.setAttribute('aria-disabled', stats.isComplete ? 'false' : 'true');
+    certBtn.className = stats.isComplete ? 'btn-cert-unlocked' : 'btn-cert-locked';
+    certBtn.textContent = stats.isComplete
+      ? t('progress.certUnlockedBtn')
+      : t('progress.certLockedBtn');
+
+    const hintEl = document.createElement('p');
+    hintEl.id = 'track-certificate-hint';
+    hintEl.className = 'track-progress-hint';
+    hintEl.textContent = stats.isComplete
+      ? t('progress.certUnlockedHint')
+      : t('progress.certLockedHint');
+
+    ctaWrap.appendChild(certBtn);
+    ctaWrap.appendChild(hintEl);
+
+    card.appendChild(main);
+    card.appendChild(ctaWrap);
+    host.appendChild(card);
+  }
+
+  function renderLessonCompleteBar(lesson) {
+    const host = document.getElementById('lesson-complete-bar');
+    if (!host || !lesson) return;
+    clearNode(host);
+
+    const isDone = Boolean(
+      TPT.progress &&
+        typeof TPT.progress.isLessonCompleted === 'function' &&
+        TPT.progress.isLessonCompleted(lesson.id, 'python')
+    );
+    const stats = getTrackProgressStats('python');
+
+    const card = document.createElement('div');
+    card.className = isDone ? 'lesson-complete-card is-done' : 'lesson-complete-card';
+
+    const info = document.createElement('div');
+    info.className = 'lesson-complete-info';
+
+    const titleEl = document.createElement('p');
+    titleEl.className = 'lesson-complete-title';
+    titleEl.textContent = isDone
+      ? t('progress.completedPrompt')
+      : t('progress.markCompletePrompt');
+
+    const hintEl = document.createElement('p');
+    hintEl.className = 'lesson-complete-hint';
+    hintEl.textContent = isDone
+      ? t('progress.completedHint')
+      : t('progress.markCompleteHint');
+
+    info.appendChild(titleEl);
+    info.appendChild(hintEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'lesson-complete-actions';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.id = 'lesson-complete-btn';
+    toggleBtn.setAttribute('data-toggle-lesson-complete', lesson.id);
+    toggleBtn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+    toggleBtn.className = isDone ? 'btn-complete-done' : 'btn-primary';
+    toggleBtn.textContent = isDone
+      ? t('progress.completedBtn')
+      : t('progress.markCompleteBtn');
+    actions.appendChild(toggleBtn);
+
+    if (stats.isComplete) {
+      const certInlineBtn = document.createElement('button');
+      certInlineBtn.type = 'button';
+      certInlineBtn.setAttribute('data-open-certificate', 'python');
+      certInlineBtn.className = 'btn-cert-unlocked';
+      certInlineBtn.textContent = t('progress.certUnlockedBtn');
+      actions.appendChild(certInlineBtn);
+    }
+
+    card.appendChild(info);
+    card.appendChild(actions);
+    host.appendChild(card);
+  }
+
   function renderLessonPicker() {
     const host = document.getElementById('lesson-picker');
     if (!host) return;
-    host.innerHTML = getLocalizedLessons().map((lesson) => {
+    clearNode(host);
+
+    const frag = document.createDocumentFragment();
+    getLocalizedLessons().forEach((lesson) => {
       const active = lesson.id === currentLessonId;
-      return `
-        <button type="button" data-select-lesson="${lesson.id}"
-          class="px-5 py-3.5 rounded-2xl font-display font-bold text-left transition flex items-center gap-3 border ${
-            active
-              ? 'bg-navy text-white border-navy shadow-lift'
-              : 'bg-white text-navy border-navy/10 hover:bg-creme-200 shadow-soft'
-          }">
-          <span class="text-2xl" aria-hidden="true">${lesson.emoji}</span>
-          <span>
-            <span class="block text-xs uppercase tracking-wider ${active ? 'text-sol' : 'text-navy/50'}">${escapeHtml(t('lessons.lessonLabel', { n: lesson.number }))}</span>
-            <span class="block text-base">${escapeHtml(lesson.title)}</span>
-          </span>
-        </button>
-      `;
-    }).join('');
+      const done = Boolean(
+        TPT.progress &&
+          typeof TPT.progress.isLessonCompleted === 'function' &&
+          TPT.progress.isLessonCompleted(lesson.id, 'python')
+      );
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-select-lesson', lesson.id);
+      btn.className = `px-5 py-3.5 rounded-2xl font-display font-bold text-left transition flex items-center gap-3 border ${
+        active
+          ? 'bg-navy text-white border-navy shadow-lift'
+          : 'bg-white text-navy border-navy/10 hover:bg-creme-200 shadow-soft'
+      }`;
+
+      const emojiSpan = document.createElement('span');
+      emojiSpan.className = 'text-2xl';
+      emojiSpan.setAttribute('aria-hidden', 'true');
+      emojiSpan.textContent = lesson.emoji || '📘';
+
+      const textWrap = document.createElement('span');
+      const labelRow = document.createElement('span');
+      labelRow.className = `flex items-center gap-1.5 text-xs uppercase tracking-wider ${
+        active ? 'text-sol' : 'text-navy/50'
+      }`;
+      const numSpan = document.createElement('span');
+      numSpan.textContent = t('lessons.lessonLabel', { n: lesson.number });
+      labelRow.appendChild(numSpan);
+
+      if (done) {
+        const doneBadge = document.createElement('span');
+        doneBadge.setAttribute('title', t('progress.lessonDoneBadge'));
+        doneBadge.setAttribute('aria-label', t('progress.lessonDoneBadge'));
+        doneBadge.textContent = '✅';
+        labelRow.appendChild(doneBadge);
+      }
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'block text-base';
+      titleSpan.textContent = lesson.title;
+
+      textWrap.appendChild(labelRow);
+      textWrap.appendChild(titleSpan);
+      btn.appendChild(emojiSpan);
+      btn.appendChild(textWrap);
+      frag.appendChild(btn);
+    });
+
+    host.appendChild(frag);
   }
 
   function renderLessonHero(lesson) {
@@ -468,6 +671,7 @@
   function renderLessons() {
     const lesson = getCurrentLesson();
     if (!lesson) return;
+    renderTrackProgress();
     renderLessonPicker();
     renderLessonHero(lesson);
 
@@ -475,6 +679,7 @@
     if (cardsHost) {
       cardsHost.innerHTML = lesson.cards.map(renderCard).join('');
     }
+    renderLessonCompleteBar(lesson);
     renderLessonNav(lesson);
   }
 
@@ -659,6 +864,43 @@
         return;
       }
 
+      const toggleCompleteBtn = e.target.closest('[data-toggle-lesson-complete]');
+      if (toggleCompleteBtn) {
+        const lessonId = toggleCompleteBtn.getAttribute('data-toggle-lesson-complete');
+        if (lessonId && TPT.progress && typeof TPT.progress.toggleLessonCompleted === 'function') {
+          const res = TPT.progress.toggleLessonCompleted(lessonId, 'python');
+          renderLessons();
+          const stats = getTrackProgressStats('python');
+          if (res.completed) {
+            showToast(stats.isComplete ? t('progress.trackCompleteToast') : t('progress.markedDoneToast'));
+            if (res.changed && TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
+              TPT.telemetry.trackEvent('lesson_completed', {
+                track: 'python',
+                lesson_id: lessonId,
+                lang: currentLang(),
+              });
+            }
+          } else {
+            showToast(t('progress.markedUndoneToast'));
+          }
+        }
+        return;
+      }
+
+      const openCertBtn = e.target.closest('[data-open-certificate]');
+      if (openCertBtn) {
+        const track = openCertBtn.getAttribute('data-open-certificate') || 'python';
+        const stats = getTrackProgressStats(track);
+        if (!stats.isComplete) {
+          showToast(t('progress.certLockedHint'));
+          return;
+        }
+        if (TPT.certificate && typeof TPT.certificate.openModal === 'function') {
+          TPT.certificate.openModal(track);
+        }
+        return;
+      }
+
       const catBtn = e.target.closest('[data-glossary-cat]');
       if (catBtn) {
         currentGlossaryCat = catBtn.getAttribute('data-glossary-cat') || 'all';
@@ -700,6 +942,7 @@
     }
     if (TPT.theme) TPT.theme.init();
     if (TPT.playground) TPT.playground.init();
+    if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
     renderLessons();
     renderGlossary();

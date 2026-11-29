@@ -138,7 +138,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .btn-outline-navy:hover { background: var(--navy); color: #fff; transform: translateY(-1px); }
 
 /* ---------- Aba Melhorias & Bugs ---------- */
-.issue-type-option { cursor: pointer; display: block; }
+.issue-type-option { position: relative; cursor: pointer; display: block; }
 .issue-type-pill {
   display: flex; align-items: center; justify-content: center; gap: .35rem;
   padding: .6rem .5rem; border-radius: .85rem; font-weight: 800; font-size: .82rem;
@@ -350,6 +350,111 @@ body { -webkit-tap-highlight-color: transparent; }
 /* ---------- Barra de progresso ---------- */
 .progress-track { height: .6rem; background: rgba(19,27,58,.08); border-radius: 999px; overflow: hidden; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, #5EEAD4, #FACC15); border-radius: 999px; transition: width .5s ease; }
+
+/* ---------- Progresso da trilha & Conclusão da aula ---------- */
+.track-progress-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+  background: #fff; border: 1px solid rgba(19,27,58,.1); border-radius: 1.5rem;
+  padding: 1.25rem 1.5rem; box-shadow: 0 1px 2px rgba(19,27,58,.04), 0 8px 24px -12px rgba(19,27,58,.14);
+}
+.track-progress-main { flex: 1 1 260px; min-width: 0; }
+.track-progress-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .6rem;
+}
+.track-progress-title {
+  font-family: "Poppins", "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 1rem; color: var(--navy);
+}
+.track-progress-summary { font-size: .875rem; font-weight: 700; color: rgba(19,27,58,.72); }
+.track-progress-cta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; flex: 0 1 auto;
+}
+.track-progress-hint { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.62); max-width: 280px; }
+
+.lesson-complete-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+  background: #fff; border: 1px solid rgba(19,27,58,.1); border-radius: 1.5rem;
+  padding: 1.25rem 1.5rem; box-shadow: 0 1px 2px rgba(19,27,58,.04), 0 8px 24px -12px rgba(19,27,58,.14);
+}
+.lesson-complete-card.is-done {
+  background: #ECFDF7; border-color: rgba(16,185,129,.35);
+}
+.lesson-complete-info { flex: 1 1 240px; min-width: 0; }
+.lesson-complete-title {
+  font-family: "Poppins", "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--navy);
+}
+.lesson-complete-hint { font-size: .88rem; font-weight: 500; color: rgba(19,27,58,.72); margin-top: .2rem; }
+.lesson-complete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+
+.btn-complete-done {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: #10B981; color: #fff; font-weight: 800;
+  padding: .75rem 1.2rem; border-radius: .9rem; border: 1px solid rgba(5,150,105,.35);
+  transition: background .2s, transform .15s;
+}
+.btn-complete-done:hover { background: #059669; transform: translateY(-1px); }
+
+.btn-cert-unlocked {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: #FACC15; color: #0A0F24; font-weight: 800;
+  padding: .75rem 1.25rem; border-radius: .9rem;
+  box-shadow: 0 8px 20px -10px rgba(250,204,21,.75);
+  transition: background .2s, transform .15s;
+}
+.btn-cert-unlocked:hover { background: #FDE047; transform: translateY(-1px); }
+
+.btn-cert-locked {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: #F1EDE4; color: rgba(19,27,58,.5); font-weight: 700;
+  padding: .75rem 1.15rem; border-radius: .9rem; border: 1px solid rgba(19,27,58,.1);
+  cursor: not-allowed;
+}
+
+/* ---------- Modal de Certificado ---------- */
+.cert-modal {
+  position: fixed; inset: 0; z-index: 55;
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.cert-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 15, 36, .68);
+  backdrop-filter: blur(4px);
+}
+.cert-modal-card {
+  position: relative; z-index: 1; width: 100%; max-width: 42rem;
+  max-height: 92vh; overflow-y: auto;
+  background: #fff; color: var(--navy);
+  border: 1px solid rgba(19, 27, 58, .12); border-radius: 1.5rem;
+  padding: 1.5rem; box-shadow: 0 24px 60px -20px rgba(10, 15, 36, .65);
+}
+.cert-preview-wrap {
+  margin-top: .25rem;
+}
+.cert-preview-canvas {
+  display: block; width: 100%; max-width: 100%; height: auto;
+  border-radius: .85rem; border: 1px solid rgba(19, 27, 58, .12);
+  box-shadow: 0 12px 30px -16px rgba(15, 23, 42, .35);
+}
+.cert-close-btn {
+  width: 2.25rem; height: 2.25rem; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: .75rem; font-weight: 800; font-size: 1rem;
+  color: rgba(19,27,58,.65); background: var(--creme); border: 1px solid rgba(19,27,58,.1);
+  transition: background .15s, color .15s;
+}
+.cert-close-btn:hover { background: #E9E3D5; color: var(--navy); }
+.cert-lang-option { position: relative; cursor: pointer; display: block; }
+.cert-lang-pill {
+  display: flex; align-items: center; justify-content: center; gap: .35rem;
+  padding: .6rem .5rem; border-radius: .85rem; font-weight: 800; font-size: .82rem;
+  background: var(--creme); color: rgba(19,27,58,.75);
+  border: 2px solid rgba(19,27,58,.08); transition: all .15s; text-align: center;
+}
+.cert-lang-option input:checked + .cert-lang-pill {
+  background: var(--navy); color: #fff; border-color: var(--navy);
+  box-shadow: 0 6px 14px -8px rgba(19,27,58,.65);
+}
+.cert-lang-option input:focus-visible + .cert-lang-pill {
+  outline: 3px solid #FACC15; outline-offset: 2px;
+}
 
 /* =========================================================
    MODO ESCURO COMPLETO (html[data-theme="dark"])
@@ -573,6 +678,55 @@ html[data-theme="dark"] .issue-type-option input:checked + .issue-type-pill {
   border-color: #FACC15;
 }
 html[data-theme="dark"] .progress-track { background-color: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .track-progress-card,
+html[data-theme="dark"] .lesson-complete-card {
+  background-color: #121A33;
+  border-color: rgba(148, 163, 184, .2);
+}
+html[data-theme="dark"] .lesson-complete-card.is-done {
+  background-color: #0D2B24;
+  border-color: rgba(94, 234, 212, .32);
+}
+html[data-theme="dark"] .track-progress-title,
+html[data-theme="dark"] .lesson-complete-title { color: #F1F5F9; }
+html[data-theme="dark"] .track-progress-summary,
+html[data-theme="dark"] .lesson-complete-hint,
+html[data-theme="dark"] .track-progress-hint { color: #CBD5E1; }
+html[data-theme="dark"] .btn-cert-locked {
+  background-color: #192344;
+  color: #64748B;
+  border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .cert-modal-card {
+  background-color: #121A33;
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .cert-modal-card .bg-creme {
+  background-color: #192344;
+}
+html[data-theme="dark"] .cert-preview-canvas {
+  border-color: rgba(148, 163, 184, .24);
+}
+html[data-theme="dark"] .cert-close-btn {
+  background-color: #192344;
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .cert-close-btn:hover {
+  background-color: #22305A;
+  color: #fff;
+}
+html[data-theme="dark"] .cert-lang-pill {
+  background-color: #192344;
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .cert-lang-option input:checked + .cert-lang-pill {
+  background-color: #FACC15;
+  color: #0A0F24;
+  border-color: #FACC15;
+}
 html[data-theme="dark"] .toast {
   background-color: #1E293B;
   color: #F8FAFC;

@@ -88,15 +88,19 @@
     );
   }
 
-  function t(key, vars) {
-    const lang = getLang();
+  function tForLang(lang, key, vars) {
+    const targetLang = normalizeLang(lang) || 'pt';
     const translations = root.TPT_TRANSLATIONS || {};
-    let str = lookup(translations[lang], key);
-    if (str === undefined && lang !== 'pt') {
+    let str = lookup(translations[targetLang], key);
+    if (str === undefined && targetLang !== 'pt') {
       str = lookup(translations.pt, key);
     }
     if (str === undefined) return key;
     return interpolate(str, vars);
+  }
+
+  function t(key, vars) {
+    return tForLang(getLang(), key, vars);
   }
 
   function applyDomTranslations() {
@@ -190,6 +194,7 @@
     getLang,
     setLang,
     t,
+    tForLang,
     applyDomTranslations,
     onChange,
     init,

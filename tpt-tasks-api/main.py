@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import logging
 import re
 import secrets
@@ -23,6 +24,7 @@ from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Requ
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from config import ConfigurationError, Settings, load_settings, validate_settings
 from database import TaskDatabase
@@ -31,6 +33,8 @@ from logging_utils import configure_logging, redact_text
 from schemas import (
     ALLOWED_MODULES,
     ALLOWED_STATUSES,
+    MetricEventCreate,
+    MetricsSummary,
     TaskCreate,
     TaskPublic,
     TaskUpdate,
@@ -269,6 +273,10 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         max_requests=cfg.admin_fail_limit_max,
         window_seconds=cfg.admin_fail_window_seconds,
     )
+    metrics_rate_limiter = InMemoryRateLimiter(
+        max_requests=cfg.metrics_rate_limit_max,
+        window_seconds=cfg.metrics_rate_limit_window_seconds,
+    )
 
     is_prod = cfg.app_env == "production"
     application = FastAPI(
@@ -285,6 +293,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     application.state.rate_limiter = rate_limiter
     application.state.mutation_rate_limiter = mutation_rate_limiter
     application.state.admin_fail_limiter = admin_fail_limiter
+    application.state.metrics_rate_limiter = metrics_rate_limiter
 
     @application.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -294,11 +303,11 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         headers = dict(exc.headers) if exc.headers else None
         return make_error_response(exc.status_code, code, message, request_id, headers=headers)
 
-    @application.exception_handler(RequestValidationError)
-    async def validation_exception_handler(
-        request: Request, exc: RequestValidationError
+    def _validation_error_response(
+        exc: ValidationError | RequestValidationError,
+        request_id: str,
+        default_summary: str,
     ) -> JSONResponse:
-        request_id = _resolve_request_id(request)
         fields: list[dict[str, str]] = []
         for err in exc.errors():
             loc_parts = [str(part) for part in err.get("loc", ()) if part != "body"]
@@ -306,13 +315,23 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             raw_msg = str(err.get("msg", "Valor inválido."))
             clean_msg = redact_text(raw_msg.replace("Value error, ", ""), secrets_to_mask)
             fields.append({"field": field_name, "message": clean_msg})
-        summary = fields[0]["message"] if fields else "Dados da requisição inválidos."
+        summary = fields[0]["message"] if fields else default_summary
         return make_error_response(
             422,
             "validation_error",
             summary,
             request_id,
             fields=fields,
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return _validation_error_response(
+            exc,
+            _resolve_request_id(request),
+            "Dados da requisição inválidos.",
         )
 
     @application.exception_handler(sqlite3.Error)
@@ -671,6 +690,132 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
         db.delete_task(clean_task_id)
         return {"deleted": True, "id": clean_task_id}
+
+    def _validate_cors_origin_header(request: Request) -> bool:
+        raw_origin = (request.headers.get("origin") or "").strip().rstrip("/")
+        if not raw_origin:
+            return True
+        return raw_origin in cfg.cors_origins
+
+    @application.post("/api/metrics", status_code=status.HTTP_201_CREATED)
+    async def ingest_metric_event(request: Request) -> Response:
+        request_id = _resolve_request_id(request)
+
+        if not _validate_cors_origin_header(request):
+            return make_error_response(
+                status.HTTP_403_FORBIDDEN,
+                "forbidden",
+                "Origem não autorizada para envio de métricas.",
+                request_id,
+            )
+
+        raw_ct = request.headers.get("content-type", "")
+        media_type = raw_ct.split(";", 1)[0].strip().lower()
+        if media_type not in ("", "application/json", "text/plain"):
+            return make_error_response(
+                422,
+                "validation_error",
+                "Content-Type não suportado para métricas.",
+                request_id,
+            )
+
+        body_bytes = await request.body()
+        if len(body_bytes) > 2048:
+            return make_error_response(
+                413,
+                "payload_too_large",
+                "Payload de métricas excede o limite de 2048 bytes.",
+                request_id,
+            )
+
+        try:
+            raw_text = body_bytes.decode("utf-8")
+            raw_payload = json.loads(raw_text)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return make_error_response(
+                422,
+                "validation_error",
+                "JSON inválido no corpo da requisição de métricas.",
+                request_id,
+            )
+
+        if not isinstance(raw_payload, dict):
+            return make_error_response(
+                422,
+                "validation_error",
+                "O payload de métricas deve ser um objeto JSON.",
+                request_id,
+            )
+
+        try:
+            event = MetricEventCreate.model_validate(raw_payload)
+        except ValidationError as exc:
+            return _validation_error_response(
+                exc,
+                request_id,
+                "Dados da métrica inválidos.",
+            )
+
+        client_ip = extract_client_ip(request, cfg.trust_proxy_headers)
+        allowed, retry_after = metrics_rate_limiter.check_and_record_keys(
+            [f"metrics_ip:{client_ip}", f"metrics_anon:{event.anon_id}"]
+        )
+        if not allowed:
+            return make_error_response(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "rate_limit_exceeded",
+                "Limite de envio de métricas excedido. Tente novamente em instantes.",
+                request_id,
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        event_id = db.record_metric_event(
+            event.event_type.value,
+            event.anon_id,
+            event.to_meta_json(),
+            retention_days=cfg.metrics_retention_days,
+            max_rows=cfg.metrics_max_rows,
+        )
+        return JSONResponse(
+            status_code=status.HTTP_201_CREATED,
+            content={"status": "recorded", "id": event_id},
+        )
+
+    @application.get("/api/admin/metrics", response_model=MetricsSummary)
+    def get_admin_metrics(
+        request: Request,
+        days: Optional[int] = Query(default=None, ge=1, le=3650),
+        x_admin_key: Optional[str] = Header(default=None, alias="X-Admin-Key"),
+    ) -> dict[str, Any]:
+        request_id = _resolve_request_id(request)
+        client_ip = extract_client_ip(request, cfg.trust_proxy_headers)
+
+        limited, admin_retry = admin_fail_limiter.is_limited(f"admin_fail:{client_ip}")
+        if limited:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Muitas tentativas inválidas de chave administrativa. Tente mais tarde.",
+                headers={"Retry-After": str(admin_retry)},
+            )
+
+        if not x_admin_key or not x_admin_key.strip():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Header X-Admin-Key é obrigatório.",
+            )
+
+        if not is_admin_request(x_admin_key, cfg.admin_key):
+            admin_fail_limiter.record(f"admin_fail:{client_ip}")
+            logger.warning(
+                "Acesso administrativo negado em /api/admin/metrics.",
+                extra={"request_id": request_id},
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Chave administrativa inválida.",
+            )
+
+        return db.get_metrics_summary(days=days)
 
     return application
 

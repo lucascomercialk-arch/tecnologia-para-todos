@@ -733,6 +733,23 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
       setStatus('error', 'playground.statusCodeError');
       if (msg.error) renderFriendlyError(msg.error);
     }
+
+    const lang = TPT.i18n && typeof TPT.i18n.getLang === 'function' ? TPT.i18n.getLang() : 'pt';
+    if (TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
+      if (msg.ok) {
+        TPT.telemetry.trackEvent('playground_run', { success: true, lang });
+      } else {
+        const rawErrType = (msg.error && msg.error.type) || 'Error';
+        const safeErrType = /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(String(rawErrType))
+          ? String(rawErrType)
+          : 'Error';
+        TPT.telemetry.trackEvent('playground_run', {
+          success: false,
+          error_type: safeErrType,
+          lang,
+        });
+      }
+    }
   }
 
   function stopCode() {

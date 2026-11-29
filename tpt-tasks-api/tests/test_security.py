@@ -408,6 +408,10 @@ def test_structured_logging_redacts_secrets_and_env_example_is_complete() -> Non
         "ADMIN_FAIL_WINDOW_SECONDS=",
         "MAX_OPEN_TASKS_FOR_GITHUB=",
         "MAX_REQUEST_BODY_BYTES=",
+        "METRICS_RATE_LIMIT_MAX=",
+        "METRICS_RATE_LIMIT_WINDOW_SECONDS=",
+        "METRICS_RETENTION_DAYS=",
+        "METRICS_MAX_ROWS=",
         "LOG_LEVEL=",
     ):
         assert var_name in env_example

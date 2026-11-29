@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import re
-from typing import Optional
+from enum import Enum
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 ALLOWED_MODULES = (
     "python",
@@ -181,3 +191,196 @@ class TaskPublic(BaseModel):
     github_issue_url: Optional[str] = None
     created_at: str
     updated_at: str
+
+
+class MetricEventType(str, Enum):
+    """Tipos de eventos anônimos permitidos no coletor de métricas."""
+
+    tab_view = "tab_view"
+    lesson_completed = "lesson_completed"
+    playground_run = "playground_run"
+    certificate_issued = "certificate_issued"
+
+
+ALLOWED_METRIC_EVENTS: tuple[str, ...] = tuple(e.value for e in MetricEventType)
+ALLOWED_METRIC_TABS: tuple[str, ...] = (
+    "inicio",
+    "aulas",
+    "glossario",
+    "playground",
+    "melhorias",
+)
+ALLOWED_METRIC_LANGS: tuple[str, ...] = ("pt", "es", "en")
+
+MAX_METRIC_META_BYTES = 512
+
+_ANON_ID_RE = re.compile(r"^usr_[a-f0-9]{8,16}$")
+_TRACK_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+_LESSON_ID_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
+_ERROR_TYPE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
+
+
+def _validate_track_value(value: str) -> str:
+    if not isinstance(value, str) or not _TRACK_ID_RE.fullmatch(value):
+        raise ValueError("Identificador de trilha inválido.")
+    return value
+
+
+class TabViewMeta(BaseModel):
+    """Metadados permitidos para o evento tab_view."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tab: Literal["inicio", "aulas", "glossario", "playground", "melhorias"]
+    lang: Optional[Literal["pt", "es", "en"]] = None
+
+
+class LessonCompletedMeta(BaseModel):
+    """Metadados permitidos para o evento lesson_completed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    track: str = "python"
+    lesson_id: str
+    lang: Optional[Literal["pt", "es", "en"]] = None
+
+    @field_validator("track")
+    @classmethod
+    def check_track(cls, value: str) -> str:
+        return _validate_track_value(value)
+
+    @field_validator("lesson_id")
+    @classmethod
+    def check_lesson_id(cls, value: str) -> str:
+        if not isinstance(value, str) or not _LESSON_ID_RE.fullmatch(value):
+            raise ValueError("Identificador de aula inválido.")
+        return value
+
+
+class PlaygroundRunMeta(BaseModel):
+    """Metadados permitidos para o evento playground_run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    success: StrictBool
+    error_type: Optional[str] = None
+    lang: Optional[Literal["pt", "es", "en"]] = None
+
+    @field_validator("error_type")
+    @classmethod
+    def check_error_type(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        if not isinstance(value, str) or not _ERROR_TYPE_RE.fullmatch(value):
+            raise ValueError("Tipo de erro inválido.")
+        return value
+
+    @model_validator(mode="after")
+    def check_consistency(self) -> "PlaygroundRunMeta":
+        if self.success and self.error_type is not None:
+            raise ValueError("error_type não deve ser informado quando success é true.")
+        return self
+
+
+class CertificateIssuedMeta(BaseModel):
+    """Metadados permitidos para o evento certificate_issued."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    track: str = "python"
+    lang: Literal["pt", "es", "en"]
+
+    @field_validator("track")
+    @classmethod
+    def check_track(cls, value: str) -> str:
+        return _validate_track_value(value)
+
+
+_META_SCHEMA_BY_EVENT: dict[MetricEventType, type[BaseModel]] = {
+    MetricEventType.tab_view: TabViewMeta,
+    MetricEventType.lesson_completed: LessonCompletedMeta,
+    MetricEventType.playground_run: PlaygroundRunMeta,
+    MetricEventType.certificate_issued: CertificateIssuedMeta,
+}
+
+
+def _compact_json_bytes(data: dict[str, Any]) -> bytes:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+class MetricEventCreate(BaseModel):
+    """Payload estrito de ingestão de métricas anônimas (POST /api/metrics)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    event_type: MetricEventType
+    anon_id: str
+    meta: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("anon_id")
+    @classmethod
+    def check_anon_id(cls, value: str) -> str:
+        if not isinstance(value, str) or not _ANON_ID_RE.fullmatch(value):
+            raise ValueError(
+                "anon_id inválido: deve seguir o padrão ^usr_[a-f0-9]{8,16}$."
+            )
+        return value
+
+    @model_validator(mode="after")
+    def check_meta_schema_and_size(self) -> "MetricEventCreate":
+        if len(_compact_json_bytes(self.meta)) > MAX_METRIC_META_BYTES:
+            raise ValueError(
+                f"Payload meta_json excede o limite de {MAX_METRIC_META_BYTES} bytes."
+            )
+
+        schema_cls = _META_SCHEMA_BY_EVENT[self.event_type]
+        try:
+            validated_meta = schema_cls.model_validate(self.meta)
+        except ValidationError as exc:
+            first_err = exc.errors()[0] if exc.errors() else {}
+            raw_msg = str(first_err.get("msg", "Metadados inválidos."))
+            clean_msg = raw_msg.replace("Value error, ", "")
+            loc = ".".join(str(p) for p in first_err.get("loc", ()))
+            detail = f"meta.{loc}: {clean_msg}" if loc else f"meta inválido: {clean_msg}"
+            raise ValueError(detail) from exc
+
+        normalized = validated_meta.model_dump(exclude_none=True)
+        if len(_compact_json_bytes(normalized)) > MAX_METRIC_META_BYTES:
+            raise ValueError(
+                f"Payload meta_json excede o limite de {MAX_METRIC_META_BYTES} bytes."
+            )
+        self.meta = normalized
+        return self
+
+    def to_meta_json(self) -> str:
+        """Serializa os metadados normalizados em JSON compacto."""
+        return json.dumps(self.meta, ensure_ascii=False, separators=(",", ":"))
+
+
+class PlaygroundRunsSummary(BaseModel):
+    """Resumo agregado de execuções do Playground."""
+
+    total: int
+    success: int
+    error: int
+    errors_by_type: dict[str, int]
+
+
+class CertificatesSummary(BaseModel):
+    """Resumo agregado de certificados emitidos por trilha e idioma."""
+
+    total: int
+    by_track: dict[str, int]
+    by_language: dict[str, int]
+
+
+class MetricsSummary(BaseModel):
+    """Resumo administrativo agregado das métricas anônimas da plataforma."""
+
+    total_events: int
+    unique_users: int
+    events_by_type: dict[str, int]
+    lessons_completed: dict[str, int]
+    tab_views: dict[str, int]
+    playground_runs: PlaygroundRunsSummary
+    certificates: CertificatesSummary
