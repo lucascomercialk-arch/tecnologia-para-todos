@@ -498,6 +498,20 @@ async function main() {
       }
     }
 
+    const ALLOWED_ITEM_TRACKS = new Set(['logic', 'python', 'html_css', 'general']);
+    for (const entry of glossary) {
+      assert.ok(
+        Array.isArray(entry.tracks) && entry.tracks.length > 0,
+        `Glossary item "${entry.term}" must declare non-empty tracks array`
+      );
+      for (const tk of entry.tracks) {
+        assert.ok(
+          ALLOWED_ITEM_TRACKS.has(tk),
+          `Glossary item "${entry.term}" has invalid track "${tk}"`
+        );
+      }
+    }
+
     for (const lang of ['es', 'en']) {
       const bundle = glossaryI18n[lang];
       assert.ok(bundle && typeof bundle === 'object', `Missing ${lang} glossary bundle`);
@@ -512,8 +526,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, and js/telemetry.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js']) {
+  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, and js/glossary-filter.js', () => {
+    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/glossary-filter.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),
