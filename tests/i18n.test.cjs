@@ -327,6 +327,7 @@ async function main() {
       'js/i18n.js',
       'js/tasks-api.js',
       'js/pyodide-worker.js',
+      'js/inline-glossary.js',
     ];
     const combined = sourceFiles.map((f) => readRepoFile(f)).join('\n');
     const unused = [];
@@ -395,6 +396,7 @@ async function main() {
       'js/theme.js',
       'js/tasks-api.js',
       'js/pyodide-worker.js',
+      'js/inline-glossary.js',
     ];
     const patterns = [
       /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|tLang|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
@@ -512,8 +514,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, and js/telemetry.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js']) {
+  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, and js/inline-glossary.js', () => {
+    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/inline-glossary.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),

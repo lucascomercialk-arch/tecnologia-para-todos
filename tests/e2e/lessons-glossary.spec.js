@@ -71,4 +71,69 @@ test.describe('Navegação das aulas e glossário', () => {
     await page.fill('#glossary-search', 'palavra_que_nao_existe_123');
     await expect(page.locator('#glossary-empty')).toBeVisible();
   });
+
+  test('exibe definições do Glossário inline nas aulas com clique, teclado, mobile e i18n sem bloquear o Playground', async ({ page }) => {
+    await setupOfflineSafeRoutes(page);
+    await mockTasksApi(page);
+
+    await page.goto('/#aulas');
+    await expect(page.locator('#view-aulas')).toBeVisible();
+    await expect(page.locator('#lesson-hero')).toContainText('Primeiros Passos');
+
+    // Nunca altera blocos de código ou saídas esperadas
+    expect(
+      await page
+        .locator('#lesson-cards .code-block .inline-glossary-term, #lesson-cards .output-box .inline-glossary-term')
+        .count()
+    ).toBe(0);
+
+    const varTerm = page
+      .locator('#lesson-cards .inline-glossary-term[data-glossary-term="variável"]')
+      .first();
+    await expect(varTerm).toBeVisible();
+    await expect(varTerm).toHaveAttribute('aria-expanded', 'false');
+
+    // Clique/toque abre popover sem sair da aba Aulas e sem overflow horizontal
+    await varTerm.click();
+    await expect(page).toHaveURL(/#aulas$/);
+    await expect(page.locator('#glossary-popover')).toBeVisible();
+    await expect(page.locator('#glossary-popover-title')).toHaveText('variável');
+    await expect(page.locator('#glossary-popover-desc')).toContainText('Uma caixa com nome que guarda um valor');
+    await expect(varTerm).toHaveAttribute('aria-expanded', 'true');
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(false);
+
+    // Botão fechar fecha popover e redefine aria-expanded
+    await page.click('#glossary-popover-close');
+    await expect(page.locator('#glossary-popover')).toBeHidden();
+    await expect(varTerm).toHaveAttribute('aria-expanded', 'false');
+
+    // Ativação via teclado (Enter) e fechamento via Escape retornando o foco
+    await varTerm.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#glossary-popover')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#glossary-popover')).toBeHidden();
+    await expect(varTerm).toBeFocused();
+
+    // Troca de idioma para EN atualiza termos inline e definição no popover
+    await page.click('[data-set-lang="en"]');
+    const enVarTerm = page
+      .locator('#lesson-cards .inline-glossary-term[data-glossary-term="variável"]')
+      .first();
+    await expect(enVarTerm).toBeVisible();
+    await expect(enVarTerm).toHaveText('variable');
+    await enVarTerm.click();
+    await expect(page.locator('#glossary-popover-title')).toHaveText('variable');
+    await expect(page.locator('#glossary-popover-desc')).toContainText('A labeled box that stores a value');
+
+    // Com o popover aberto, botões da aula continuam utilizáveis sem bloqueio
+    const firstTryBtn = page.locator('#lesson-cards [data-try-code]').first();
+    await firstTryBtn.click();
+    await expect(page.locator('#view-playground')).toBeVisible();
+    await expect(page.locator('#glossary-popover')).toBeHidden();
+  });
 });
