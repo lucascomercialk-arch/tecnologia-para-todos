@@ -136,6 +136,10 @@
     const target = VALID_TABS.includes(tab) ? tab : 'inicio';
     currentTab = target;
 
+    if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+      TPT.inlineGlossary.closePopover({ restoreFocus: false });
+    }
+
     document.querySelectorAll('[role="tab"][data-tab]').forEach((btn) => {
       const active = btn.getAttribute('data-tab') === target;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -678,6 +682,13 @@
     const cardsHost = document.getElementById('lesson-cards');
     if (cardsHost) {
       cardsHost.innerHTML = lesson.cards.map(renderCard).join('');
+      if (TPT.inlineGlossary && typeof TPT.inlineGlossary.enhanceLessonCards === 'function') {
+        TPT.inlineGlossary.enhanceLessonCards(cardsHost, {
+          lang: currentLang(),
+          glossary: getLocalizedGlossary(),
+          t,
+        });
+      }
     }
     renderLessonCompleteBar(lesson);
     renderLessonNav(lesson);
@@ -855,6 +866,9 @@
 
       const lessonBtn = e.target.closest('[data-select-lesson]');
       if (lessonBtn) {
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+          TPT.inlineGlossary.closePopover({ restoreFocus: false });
+        }
         currentLessonId = lessonBtn.getAttribute('data-select-lesson');
         try {
           localStorage.setItem(STORAGE_LESSON_KEY, currentLessonId);
@@ -938,12 +952,30 @@
       TPT.i18n.onChange(() => {
         renderLessons();
         renderGlossary();
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.refreshIfOpen === 'function') {
+          TPT.inlineGlossary.refreshIfOpen();
+        }
       });
     }
     if (TPT.theme) TPT.theme.init();
     if (TPT.playground) TPT.playground.init();
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
+    if (TPT.inlineGlossary && typeof TPT.inlineGlossary.init === 'function') {
+      TPT.inlineGlossary.init({
+        getLang: currentLang,
+        getLocalizedGlossary,
+        t,
+        onOpenInGlossary(termLabel) {
+          switchTab('glossario');
+          currentGlossaryCat = 'all';
+          const searchEl = document.getElementById('glossary-search');
+          glossaryQuery = termLabel || '';
+          if (searchEl) searchEl.value = glossaryQuery;
+          renderGlossary();
+        },
+      });
+    }
     renderLessons();
     renderGlossary();
     bindEvents();

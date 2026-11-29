@@ -635,6 +635,28 @@
     </div>
   </div>
 
+  <aside id="glossary-popover" class="glossary-popover" role="dialog" aria-modal="false" aria-labelledby="glossary-popover-title" aria-describedby="glossary-popover-desc" tabindex="-1" hidden>
+    <div class="glossary-popover-head">
+      <div class="glossary-popover-title-wrap">
+        <span id="glossary-popover-emoji" class="text-xl leading-none" aria-hidden="true">📖</span>
+        <div class="min-w-0">
+          <h3 id="glossary-popover-title" class="glossary-popover-title"></h3>
+          <span id="glossary-popover-category" class="glossary-popover-cat"></span>
+        </div>
+      </div>
+      <button type="button" id="glossary-popover-close" class="glossary-popover-close" data-i18n-aria-label="inlineGlossary.closeAria" data-i18n-title="inlineGlossary.closeAria" aria-label="Fechar explicação do glossário" title="Fechar explicação do glossário">✕</button>
+    </div>
+    <p id="glossary-popover-desc" class="glossary-popover-desc"></p>
+    <div id="glossary-popover-example-wrap" class="glossary-popover-example-wrap" hidden>
+      <span class="glossary-popover-example-label" data-i18n="inlineGlossary.exampleLabel">Exemplo</span>
+      <pre id="glossary-popover-example" class="glossary-popover-example"></pre>
+    </div>
+    <div class="glossary-popover-foot">
+      <span class="glossary-popover-hint" data-i18n="inlineGlossary.escHint">ESC ou clique fora para fechar</span>
+      <button type="button" id="glossary-popover-open-full" class="glossary-popover-link" data-i18n="inlineGlossary.openInGlossaryBtn">Ver no Glossário →</button>
+    </div>
+  </aside>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Dados (scripts clássicos: funciona no GitHub Pages e também abrindo o arquivo direto) -->
@@ -654,6 +676,7 @@
   <script src="js/playground.js"></script>
   <script src="js/certificate.js"></script>
   <script src="js/issues.js"></script>
+  <script src="js/inline-glossary.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

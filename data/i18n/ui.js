@@ -219,6 +219,13 @@
           Bibliotecas: 'Bibliotecas',
         },
       },
+      inlineGlossary: {
+        termAria: 'Ver definição de {term} no Glossário',
+        closeAria: 'Fechar explicação do glossário',
+        exampleLabel: 'Exemplo',
+        escHint: 'ESC ou clique fora para fechar',
+        openInGlossaryBtn: 'Ver no Glossário →',
+      },
       playground: {
         title: 'Playground de Python',
         defaultLabel: 'Escreva seu código e clique em ▶ Rodar Código.',
@@ -698,6 +705,13 @@
           Bibliotecas: 'Bibliotecas',
         },
       },
+      inlineGlossary: {
+        termAria: 'Ver definición de {term} en el Glosario',
+        closeAria: 'Cerrar explicación del glosario',
+        exampleLabel: 'Ejemplo',
+        escHint: 'ESC o clic fuera para cerrar',
+        openInGlossaryBtn: 'Ver en el Glosario →',
+      },
       playground: {
         title: 'Playground de Python',
         defaultLabel: 'Escribe tu código y haz clic en ▶ Ejecutar Código.',
@@ -1176,6 +1190,13 @@
           Repetição: 'Loops',
           Bibliotecas: 'Libraries',
         },
+      },
+      inlineGlossary: {
+        termAria: 'View definition of {term} in the Glossary',
+        closeAria: 'Close glossary explanation',
+        exampleLabel: 'Example',
+        escHint: 'ESC or click outside to close',
+        openInGlossaryBtn: 'View in Glossary →',
       },
       playground: {
         title: 'Python Playground',
