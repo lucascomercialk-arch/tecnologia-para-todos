@@ -385,6 +385,7 @@
         <div>
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight"><span data-i18n="playground.title">Playground de Python</span> <span aria-hidden="true">💻</span></h1>
           <p id="pg-example-label" class="text-sm font-semibold text-navy/55 mt-0.5" data-i18n="playground.defaultLabel">Escreva seu código e clique em ▶ Rodar Código.</p>
+          <p id="pg-autosave-status" class="pg-autosave-badge mt-0.5" aria-live="polite"></p>
         </div>
         <div class="hidden md:flex items-center gap-2 text-xs font-semibold text-navy/55">
           <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> <span data-i18n="playground.shortcutWord">roda o código</span>
@@ -408,10 +409,30 @@
               <button type="button" id="pg-run" class="pg-btn-run" data-i18n="playground.runBtn" data-i18n-title="playground.runTitle" title="Rodar código (Ctrl + Enter)">▶ Rodar Código</button>
             </div>
           </div>
+          <div id="pg-clear-confirm" class="pg-clear-confirm" role="alertdialog" aria-labelledby="pg-clear-confirm-text" hidden>
+            <span id="pg-clear-confirm-text" class="text-xs sm:text-sm font-semibold" data-i18n="playground.clearConfirmPrompt">Descartar o código salvo e começar um código novo?</span>
+            <div class="pg-clear-confirm-actions">
+              <button type="button" id="pg-clear-confirm-yes" class="pg-btn-confirm-danger" data-i18n="playground.clearConfirmYes">Sim, limpar</button>
+              <button type="button" id="pg-clear-confirm-cancel" class="pg-btn-ghost" data-i18n="playground.clearConfirmCancel">Cancelar</button>
+            </div>
+          </div>
           <div id="pg-editor" class="pg-editor flex-1 relative" data-i18n-aria-label="playground.editorAria" aria-label="Editor de código Python">
             <div id="pg-editor-loading" class="absolute inset-0 grid place-items-center text-slate-400 text-sm font-semibold">
               <span class="flex items-center gap-3"><span class="spinner"></span> <span data-i18n="playground.editorLoading">Carregando o editor…</span></span>
             </div>
+          </div>
+          <div id="pg-mobile-symbols" class="pg-symbol-bar" role="toolbar" data-i18n-aria-label="playground.symbolBarAria" aria-label="Atalhos de símbolos de código">
+            <button type="button" class="pg-symbol-btn" data-insert-symbol=":" data-i18n-aria-label="playground.symbols.colon" aria-label="Inserir dois pontos (:)">:</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="'" data-i18n-aria-label="playground.symbols.singleQuote" aria-label="Inserir aspas simples (')">'</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="&quot;" data-i18n-aria-label="playground.symbols.doubleQuote" aria-label="Inserir aspas duplas (&quot;)">"</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="(" data-i18n-aria-label="playground.symbols.openParen" aria-label="Inserir abrir parêntese (">(</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol=")" data-i18n-aria-label="playground.symbols.closeParen" aria-label="Inserir fechar parêntese )">)</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="[" data-i18n-aria-label="playground.symbols.openBracket" aria-label="Inserir abrir colchete [">[</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="]" data-i18n-aria-label="playground.symbols.closeBracket" aria-label="Inserir fechar colchete ]">]</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="{" data-i18n-aria-label="playground.symbols.openBrace" aria-label="Inserir abrir chave {">{</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="}" data-i18n-aria-label="playground.symbols.closeBrace" aria-label="Inserir fechar chave }">}</button>
+            <button type="button" class="pg-symbol-btn" data-insert-symbol="=" data-i18n-aria-label="playground.symbols.equals" aria-label="Inserir sinal de igual (=)">=</button>
+            <button type="button" class="pg-symbol-btn pg-symbol-tab" data-insert-symbol="    " data-i18n-aria-label="playground.symbols.tab" aria-label="Inserir 4 espaços (Tab)">Tab</button>
           </div>
         </div>
 

@@ -18,6 +18,25 @@
   const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.3/full/';
   const STORAGE_CODE_KEY = 'tpt.playground.code';
   const STORAGE_FONT_KEY = 'tpt.playground.fontSize';
+  const AUTOSAVE_DELAY_MS = 250;
+
+  function safeStorageGet(key) {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, String(value));
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   const FALLBACK_DEFAULT_CODE = `# 👋 Bem-vindo ao Playground de Python!
 # Clique em "▶ Rodar Código" (ou aperte Ctrl + Enter) para testar.
@@ -41,13 +60,15 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
   let fallbackTextarea = null;
   let monacoReadyPromise = null;
   let errorDecorations = [];
-  let fontSize = Number(localStorage.getItem(STORAGE_FONT_KEY)) || 16;
+  let fontSize = Number(safeStorageGet(STORAGE_FONT_KEY)) || 16;
 
   let worker = null;
   let workerReady = false;
   let workerReadyWaiters = [];
   let isRunning = false;
   let activeInputCleanup = null;
+  let autosaveTimer = null;
+  let lastAutosaveKey = null;
   let lastStatus = { state: 'loading', key: 'playground.statusNotLoaded', vars: null };
   let lastExampleLabel = { key: 'playground.defaultLabel', vars: null };
   let lastError = null;
@@ -66,10 +87,113 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     els.stopBtn = document.getElementById('pg-stop');
     els.downloadCodeBtn = document.getElementById('pg-download-code');
     els.clearCodeBtn = document.getElementById('pg-clear-code');
+    els.clearConfirm = document.getElementById('pg-clear-confirm');
+    els.clearConfirmYes = document.getElementById('pg-clear-confirm-yes');
+    els.clearConfirmCancel = document.getElementById('pg-clear-confirm-cancel');
     els.clearConsoleBtn = document.getElementById('pg-clear-console');
     els.fontUpBtn = document.getElementById('pg-font-up');
     els.fontDownBtn = document.getElementById('pg-font-down');
     els.exampleLabel = document.getElementById('pg-example-label');
+    els.autosaveStatus = document.getElementById('pg-autosave-status');
+    els.symbolBar = document.getElementById('pg-mobile-symbols');
+  }
+
+  function setAutosaveStatus(key) {
+    lastAutosaveKey = key || null;
+    if (!els.autosaveStatus) return;
+    els.autosaveStatus.textContent = key ? t(key) : '';
+  }
+
+  function saveDraftNow(code) {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
+    if (safeStorageSet(STORAGE_CODE_KEY, code)) {
+      setAutosaveStatus('playground.autosaveSaved');
+    }
+  }
+
+  function scheduleAutosave(code) {
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      autosaveTimer = null;
+      saveDraftNow(code);
+    }, AUTOSAVE_DELAY_MS);
+  }
+
+  function flushPendingAutosave() {
+    if (!autosaveTimer) return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    saveDraftNow(getCode());
+  }
+
+  function showClearConfirm() {
+    if (!els.clearConfirm) return;
+    els.clearConfirm.hidden = false;
+    if (els.clearConfirmCancel) {
+      els.clearConfirmCancel.focus();
+    }
+  }
+
+  function hideClearConfirm(restoreFocus) {
+    if (!els.clearConfirm || els.clearConfirm.hidden) return;
+    els.clearConfirm.hidden = true;
+    if (restoreFocus && els.clearCodeBtn) {
+      els.clearCodeBtn.focus();
+    }
+  }
+
+  function insertAtOffset(source, offset, text) {
+    const base = String(source || '');
+    const insert = String(text == null ? '' : text);
+    const pos = Math.max(0, Math.min(Number(offset) || 0, base.length));
+    return {
+      value: base.slice(0, pos) + insert + base.slice(pos),
+      cursor: pos + insert.length,
+    };
+  }
+
+  function insertTextAtCursor(text) {
+    if (text == null) return false;
+    const insert = String(text);
+    hideClearConfirm();
+    if (monacoEditor) {
+      const sel = monacoEditor.getSelection();
+      const pos = sel ? sel.getPosition() : monacoEditor.getPosition();
+      const lineNumber = pos ? pos.lineNumber : 1;
+      const column = pos ? pos.column : 1;
+      monacoEditor.executeEdits('symbol-bar', [
+        {
+          range: {
+            startLineNumber: lineNumber,
+            startColumn: column,
+            endLineNumber: lineNumber,
+            endColumn: column,
+          },
+          text: insert,
+          forceMoveMarkers: true,
+        },
+      ]);
+      monacoEditor.focus();
+      saveDraftNow(monacoEditor.getValue());
+      return true;
+    }
+    if (fallbackTextarea) {
+      const rawPos =
+        typeof fallbackTextarea.selectionEnd === 'number'
+          ? fallbackTextarea.selectionEnd
+          : fallbackTextarea.value.length;
+      const next = insertAtOffset(fallbackTextarea.value, rawPos, insert);
+      fallbackTextarea.value = next.value;
+      fallbackTextarea.selectionStart = next.cursor;
+      fallbackTextarea.selectionEnd = next.cursor;
+      fallbackTextarea.focus();
+      saveDraftNow(next.value);
+      return true;
+    }
+    return false;
   }
 
   /* =========================================================
@@ -186,10 +310,22 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     });
   }
 
+  function resolveInitialCode(explicitCode) {
+    if (explicitCode !== undefined) return explicitCode;
+    const saved = safeStorageGet(STORAGE_CODE_KEY);
+    if (saved !== null) {
+      if (saved.trim().length > 0 && saved !== getDefaultCode()) {
+        setAutosaveStatus('playground.autosaveRestored');
+      }
+      return saved;
+    }
+    return getDefaultCode();
+  }
+
   function ensureEditor(initialCode) {
     if (monacoReadyPromise) return monacoReadyPromise;
 
-    const startCode = initialCode || localStorage.getItem(STORAGE_CODE_KEY) || getDefaultCode();
+    const startCode = resolveInitialCode(initialCode);
 
     monacoReadyPromise = (async () => {
       try {
@@ -243,10 +379,12 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
 
         monacoEditor.onDidChangeModelContent(() => {
           clearErrorHighlight();
-          try {
-            localStorage.setItem(STORAGE_CODE_KEY, monacoEditor.getValue());
-          } catch (_) {}
+          hideClearConfirm();
+          scheduleAutosave(monacoEditor.getValue());
         });
+        if (typeof monacoEditor.onDidBlurEditorText === 'function') {
+          monacoEditor.onDidBlurEditorText(() => flushPendingAutosave());
+        }
       } catch (err) {
         // Fallback: se o CDN do Monaco falhar, usa uma textarea estilizada
         console.warn('Monaco não carregou, usando editor simples:', err);
@@ -265,13 +403,14 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
             const start = fallbackTextarea.selectionStart;
             const end = fallbackTextarea.selectionEnd;
             fallbackTextarea.setRangeText('    ', start, end, 'end');
+            scheduleAutosave(fallbackTextarea.value);
           }
         });
         fallbackTextarea.addEventListener('input', () => {
-          try {
-            localStorage.setItem(STORAGE_CODE_KEY, fallbackTextarea.value);
-          } catch (_) {}
+          hideClearConfirm();
+          scheduleAutosave(fallbackTextarea.value);
         });
+        fallbackTextarea.addEventListener('blur', () => flushPendingAutosave());
         els.editorHost.appendChild(fallbackTextarea);
       }
     })();
@@ -282,7 +421,8 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
   function getCode() {
     if (monacoEditor) return monacoEditor.getValue();
     if (fallbackTextarea) return fallbackTextarea.value;
-    return localStorage.getItem(STORAGE_CODE_KEY) || getDefaultCode();
+    const saved = safeStorageGet(STORAGE_CODE_KEY);
+    return saved !== null ? saved : getDefaultCode();
   }
 
   function setExampleLabel(key, vars) {
@@ -293,9 +433,8 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
   }
 
   async function setCode(code, title) {
-    try {
-      localStorage.setItem(STORAGE_CODE_KEY, code);
-    } catch (_) {}
+    hideClearConfirm();
+    saveDraftNow(code);
     await ensureEditor(code);
     clearErrorHighlight();
     if (monacoEditor) {
@@ -691,6 +830,7 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
   async function runCode() {
     if (isRunning) return;
     await ensureEditor();
+    flushPendingAutosave();
     const code = getCode();
 
     clearConsole();
@@ -783,9 +923,15 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
       clearConsole();
       appendSystem(t('playground.consoleCleared'));
     });
-    els.clearCodeBtn.addEventListener('click', async () => {
+    async function performClearEditor() {
       await ensureEditor();
+      hideClearConfirm();
       clearErrorHighlight();
+      if (autosaveTimer) {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = null;
+      }
+      safeStorageSet(STORAGE_CODE_KEY, '');
       if (monacoEditor) {
         monacoEditor.setValue('');
         monacoEditor.focus();
@@ -794,7 +940,52 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
         fallbackTextarea.focus();
       }
       setExampleLabel('playground.editorClearedLabel');
+      setAutosaveStatus('playground.autosaveCleared');
+    }
+
+    els.clearCodeBtn.addEventListener('click', async () => {
+      await ensureEditor();
+      if (!getCode().trim()) {
+        await performClearEditor();
+        return;
+      }
+      showClearConfirm();
     });
+    if (els.clearConfirmYes) {
+      els.clearConfirmYes.addEventListener('click', () => performClearEditor());
+    }
+    if (els.clearConfirmCancel) {
+      els.clearConfirmCancel.addEventListener('click', () => hideClearConfirm(true));
+    }
+    if (els.clearConfirm) {
+      els.clearConfirm.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          hideClearConfirm(true);
+        }
+      });
+    }
+    if (els.symbolBar) {
+      const keepFocus = (e) => {
+        if (e.target.closest('[data-insert-symbol]')) {
+          e.preventDefault();
+        }
+      };
+      els.symbolBar.addEventListener('pointerdown', keepFocus);
+      els.symbolBar.addEventListener('mousedown', keepFocus);
+      els.symbolBar.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-insert-symbol]');
+        if (!btn) return;
+        const symbol = btn.getAttribute('data-insert-symbol');
+        if (symbol === null) return;
+        await ensureEditor();
+        insertTextAtCursor(symbol);
+      });
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeunload', flushPendingAutosave);
+      window.addEventListener('pagehide', flushPendingAutosave);
+    }
     els.fontUpBtn.addEventListener('click', () => changeFontSize(2));
     els.fontDownBtn.addEventListener('click', () => changeFontSize(-2));
 
@@ -808,6 +999,7 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
       TPT.i18n.onChange(() => {
         setStatus(lastStatus.state, lastStatus.key, lastStatus.vars);
         setExampleLabel(lastExampleLabel.key, lastExampleLabel.vars);
+        if (lastAutosaveKey) setAutosaveStatus(lastAutosaveKey);
         if (lastError && lastErrorCard && lastErrorCard.parentNode) {
           const rebuilt = buildErrorCard(lastError);
           lastErrorCard.replaceWith(rebuilt.card);
@@ -835,5 +1027,17 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     }, 50);
   }
 
-  TPT.playground = { init, onActivate, setCode, getCode, downloadCode, runCode, stopCode, ensureWorker, translateError };
+  TPT.playground = {
+    init,
+    onActivate,
+    setCode,
+    getCode,
+    insertAtOffset,
+    insertTextAtCursor,
+    downloadCode,
+    runCode,
+    stopCode,
+    ensureWorker,
+    translateError,
+  };
 })();

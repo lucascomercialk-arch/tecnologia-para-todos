@@ -207,6 +207,42 @@ body { -webkit-tap-highlight-color: transparent; }
 }
 .pg-icon-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
 
+.pg-autosave-badge {
+  min-height: 1.15rem; font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.65); white-space: nowrap;
+}
+.pg-clear-confirm {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+  padding: .6rem .85rem; background: rgba(255, 107, 87, .14);
+  border-bottom: 1px solid rgba(255, 107, 87, .32); color: #FECACA;
+}
+.pg-clear-confirm-actions {
+  display: inline-flex; align-items: center; gap: .45rem; flex: none;
+}
+.pg-btn-confirm-danger {
+  background: #FF6B57; color: #fff; font-weight: 800; font-size: .8rem;
+  padding: .4rem .75rem; border-radius: .6rem; transition: background .15s;
+}
+.pg-btn-confirm-danger:hover { background: #F05440; }
+
+.pg-symbol-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+  padding: .5rem .6rem; background: #0D1430;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+@media (min-width: 1024px) {
+  .pg-symbol-bar { display: none; }
+}
+.pg-symbol-btn {
+  min-width: 2.35rem; min-height: 2.25rem; padding: .25rem .5rem;
+  border-radius: .55rem; background: rgba(255,255,255,.08); color: #F8FAFC;
+  border: 1px solid rgba(255,255,255,.12);
+  font-family: "JetBrains Mono", "Fira Code", monospace; font-weight: 700; font-size: .95rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .15s, border-color .15s;
+}
+.pg-symbol-btn:hover { background: rgba(255,255,255,.16); border-color: rgba(250, 204, 21, .45); }
+.pg-symbol-tab { font-size: .78rem; padding: .25rem .7rem; }
+
 .fallback-editor {
   width: 100%; height: 100%; resize: none; border: 0; outline: none;
   background: var(--navy-950); color: #E2E8F0; padding: 1rem 1.2rem;
@@ -525,6 +561,7 @@ html[data-theme="dark"] .text-navy\/60 { color: #94A3B8; }
 html[data-theme="dark"] .text-navy\/55 { color: #94A3B8; }
 html[data-theme="dark"] .text-navy\/50 { color: #94A3B8; }
 html[data-theme="dark"] .text-navy\/45 { color: #94A3B8; }
+html[data-theme="dark"] .pg-autosave-badge { color: #94A3B8; }
 html[data-theme="dark"] .eyebrow { color: #94A3B8; }
 
 /* Correção de texto em cards pastéis/sólidos da trilha */
