@@ -13,10 +13,12 @@
   'use strict';
 
   const STORAGE_KEY = 'tpt_progress';
+  const CHALLENGE_STORAGE_KEY = 'tpt_challenges';
   const DEFAULT_TRACK = 'python';
   const ANON_ID_RE = /^usr_[a-f0-9]{8,16}$/;
   const TRACK_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
   const LESSON_ID_RE = /^[a-z0-9_-]{1,32}$/;
+  const CARD_ID_RE = /^[a-z0-9_-]{1,48}$/;
 
   const TPT = (root.TPT = root.TPT || {});
   const listeners = new Set();
@@ -61,7 +63,7 @@
     return TRACK_ID_RE.test(cleaned) ? cleaned : DEFAULT_TRACK;
   }
 
-  function sanitizeCompletedList(rawList) {
+  function sanitizeIdList(rawList, pattern) {
     if (!Array.isArray(rawList)) return [];
     const seen = new Set();
     const out = [];
@@ -69,9 +71,22 @@
       const val = rawList[i];
       if (typeof val !== 'string') continue;
       const trimmed = val.trim();
-      if (!LESSON_ID_RE.test(trimmed) || seen.has(trimmed)) continue;
+      if (!pattern.test(trimmed) || seen.has(trimmed)) continue;
       seen.add(trimmed);
       out.push(trimmed);
+    }
+    return out;
+  }
+
+  function normalizeTrackMap(rawMap, itemPattern) {
+    const src = rawMap && typeof rawMap === 'object' && !Array.isArray(rawMap) ? rawMap : {};
+    const out = {};
+    Object.keys(src).forEach((trackKey) => {
+      if (!TRACK_ID_RE.test(trackKey)) return;
+      out[trackKey] = sanitizeIdList(src[trackKey], itemPattern);
+    });
+    if (!Array.isArray(out[DEFAULT_TRACK])) {
+      out[DEFAULT_TRACK] = [];
     }
     return out;
   }
@@ -82,19 +97,7 @@
       typeof obj.anon_id === 'string' && ANON_ID_RE.test(obj.anon_id)
         ? obj.anon_id
         : generateAnonId();
-    const rawCompleted =
-      obj.completed && typeof obj.completed === 'object' && !Array.isArray(obj.completed)
-        ? obj.completed
-        : {};
-
-    const completed = {};
-    Object.keys(rawCompleted).forEach((trackKey) => {
-      if (!TRACK_ID_RE.test(trackKey)) return;
-      completed[trackKey] = sanitizeCompletedList(rawCompleted[trackKey]);
-    });
-    if (!Array.isArray(completed[DEFAULT_TRACK])) {
-      completed[DEFAULT_TRACK] = [];
-    }
+    const completed = normalizeTrackMap(obj.completed, LESSON_ID_RE);
 
     return { anon_id: validAnon, completed };
   }
@@ -133,6 +136,58 @@
     return normalized;
   }
 
+  function normalizeChallengeState(raw) {
+    return normalizeTrackMap(raw, CARD_ID_RE);
+  }
+
+  function isSameTrackMap(parsed, normalized) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+    const parsedKeys = Object.keys(parsed);
+    const normKeys = Object.keys(normalized);
+    if (parsedKeys.some((k) => !TRACK_ID_RE.test(k))) return false;
+    for (let i = 0; i < normKeys.length; i += 1) {
+      const key = normKeys[i];
+      if (!Array.isArray(parsed[key]) && !(key === DEFAULT_TRACK && !(key in parsed))) {
+        return false;
+      }
+      if (Array.isArray(parsed[key])) {
+        const list = parsed[key];
+        const clean = normalized[key];
+        if (list.length !== clean.length) return false;
+        for (let j = 0; j < clean.length; j += 1) {
+          if (list[j] !== clean[j]) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function loadChallengeState() {
+    const rawStr = safeStorageGet(CHALLENGE_STORAGE_KEY);
+    if (!rawStr) {
+      return normalizeChallengeState(null);
+    }
+
+    try {
+      const parsed = JSON.parse(rawStr);
+      const normalized = normalizeChallengeState(parsed);
+      if (!isSameTrackMap(parsed, normalized)) {
+        safeStorageSet(CHALLENGE_STORAGE_KEY, JSON.stringify(normalized));
+      }
+      return normalized;
+    } catch (_) {
+      const repaired = normalizeChallengeState(null);
+      safeStorageSet(CHALLENGE_STORAGE_KEY, JSON.stringify(repaired));
+      return repaired;
+    }
+  }
+
+  function saveChallengeState(state) {
+    const normalized = normalizeChallengeState(state);
+    safeStorageSet(CHALLENGE_STORAGE_KEY, JSON.stringify(normalized));
+    return normalized;
+  }
+
   function notifyListeners(payload) {
     listeners.forEach((cb) => {
       try {
@@ -157,6 +212,24 @@
     return getCompletedLessons(track).includes(lessonId);
   }
 
+  function updateTrackItem(currentList, cleanId, completed) {
+    const list = Array.isArray(currentList) ? currentList.slice() : [];
+    const exists = list.includes(cleanId);
+    const targetCompleted = Boolean(completed);
+    let changed = false;
+
+    if (targetCompleted && !exists) {
+      list.push(cleanId);
+      changed = true;
+    } else if (!targetCompleted && exists) {
+      const idx = list.indexOf(cleanId);
+      if (idx !== -1) list.splice(idx, 1);
+      changed = true;
+    }
+
+    return { list, changed, completed: targetCompleted };
+  }
+
   function setLessonCompleted(lessonId, completed, track) {
     const cleanId = typeof lessonId === 'string' ? lessonId.trim() : '';
     if (!LESSON_ID_RE.test(cleanId)) {
@@ -165,34 +238,20 @@
 
     const trackKey = normalizeTrack(track);
     const state = loadState();
-    const currentList = Array.isArray(state.completed[trackKey])
-      ? state.completed[trackKey].slice()
-      : [];
-    const exists = currentList.includes(cleanId);
-    const targetCompleted = Boolean(completed);
+    const res = updateTrackItem(state.completed[trackKey], cleanId, completed);
 
-    let changed = false;
-    if (targetCompleted && !exists) {
-      currentList.push(cleanId);
-      changed = true;
-    } else if (!targetCompleted && exists) {
-      const idx = currentList.indexOf(cleanId);
-      if (idx !== -1) currentList.splice(idx, 1);
-      changed = true;
-    }
-
-    if (changed) {
-      state.completed[trackKey] = currentList;
+    if (res.changed) {
+      state.completed[trackKey] = res.list;
       saveState(state);
       notifyListeners({
         track: trackKey,
         lessonId: cleanId,
-        completed: targetCompleted,
-        completedLessons: currentList.slice(),
+        completed: res.completed,
+        completedLessons: res.list.slice(),
       });
     }
 
-    return { changed, completed: targetCompleted };
+    return { changed: res.changed, completed: res.completed };
   }
 
   function toggleLessonCompleted(lessonId, track) {
@@ -200,14 +259,13 @@
     return setLessonCompleted(lessonId, nextState, track);
   }
 
-  function getTrackStats(validLessonIds, track) {
-    const trackKey = normalizeTrack(track);
-    const validIds = Array.isArray(validLessonIds)
-      ? validLessonIds.filter((id) => typeof id === 'string' && LESSON_ID_RE.test(id))
+  function computeTrackStats(validIds, completedList, trackKey, pattern) {
+    const filteredIds = Array.isArray(validIds)
+      ? validIds.filter((id) => typeof id === 'string' && pattern.test(id))
       : [];
-    const completedSet = new Set(getCompletedLessons(trackKey));
-    const completedIds = validIds.filter((id) => completedSet.has(id));
-    const total = validIds.length;
+    const completedSet = new Set(completedList);
+    const completedIds = filteredIds.filter((id) => completedSet.has(id));
+    const total = filteredIds.length;
     const completedCount = completedIds.length;
     const percent = total > 0 ? Math.round((completedCount / total) * 100) : 0;
     const isComplete = total > 0 && completedCount === total;
@@ -222,6 +280,71 @@
     };
   }
 
+  function getTrackStats(validLessonIds, track) {
+    const trackKey = normalizeTrack(track);
+    return computeTrackStats(validLessonIds, getCompletedLessons(trackKey), trackKey, LESSON_ID_RE);
+  }
+
+  function getCompletedChallenges(track) {
+    const trackKey = normalizeTrack(track);
+    const state = loadChallengeState();
+    const list = state[trackKey];
+    return Array.isArray(list) ? list.slice() : [];
+  }
+
+  function isChallengeCompleted(challengeId, track) {
+    if (typeof challengeId !== 'string' || !CARD_ID_RE.test(challengeId)) return false;
+    return getCompletedChallenges(track).includes(challengeId);
+  }
+
+  function setChallengeCompleted(challengeId, completed, track) {
+    const cleanId = typeof challengeId === 'string' ? challengeId.trim() : '';
+    if (!CARD_ID_RE.test(cleanId)) {
+      return { changed: false, completed: false };
+    }
+
+    const trackKey = normalizeTrack(track);
+    const state = loadChallengeState();
+    const res = updateTrackItem(state[trackKey], cleanId, completed);
+
+    if (res.changed) {
+      state[trackKey] = res.list;
+      saveChallengeState(state);
+      notifyListeners({
+        type: 'challenge',
+        track: trackKey,
+        challengeId: cleanId,
+        completed: res.completed,
+        completedChallenges: res.list.slice(),
+      });
+    }
+
+    return { changed: res.changed, completed: res.completed };
+  }
+
+  function getChallengeStats(validChallengeIds, track) {
+    const trackKey = normalizeTrack(track);
+    return computeTrackStats(
+      validChallengeIds,
+      getCompletedChallenges(trackKey),
+      trackKey,
+      CARD_ID_RE
+    );
+  }
+
+  function getNextIncompleteLesson(orderedLessonIds, track) {
+    if (!Array.isArray(orderedLessonIds)) return null;
+    const trackKey = normalizeTrack(track);
+    const completedSet = new Set(getCompletedLessons(trackKey));
+    for (let i = 0; i < orderedLessonIds.length; i += 1) {
+      const id = orderedLessonIds[i];
+      if (typeof id === 'string' && LESSON_ID_RE.test(id) && !completedSet.has(id)) {
+        return id;
+      }
+    }
+    return null;
+  }
+
   function onChange(cb) {
     if (typeof cb === 'function') listeners.add(cb);
     return () => listeners.delete(cb);
@@ -229,6 +352,7 @@
 
   TPT.progress = {
     STORAGE_KEY,
+    CHALLENGE_STORAGE_KEY,
     DEFAULT_TRACK,
     ANON_ID_RE,
     getAnonId,
@@ -237,6 +361,11 @@
     setLessonCompleted,
     toggleLessonCompleted,
     getTrackStats,
+    getCompletedChallenges,
+    isChallengeCompleted,
+    setChallengeCompleted,
+    getChallengeStats,
+    getNextIncompleteLesson,
     onChange,
   };
 
