@@ -23,6 +23,14 @@
   let currentGlossaryCat = 'all';
   let glossaryQuery = '';
   let completedCards = new Set();
+  const challengeUiState = Object.create(null);
+
+  function getChallengeState(cardId) {
+    if (!challengeUiState[cardId]) {
+      challengeUiState[cardId] = { selectedOption: null, hintsRevealed: 0, feedback: null };
+    }
+    return challengeUiState[cardId];
+  }
 
   function getQuizState(cardId) {
     if (!quizUiState[cardId]) {
@@ -82,6 +90,20 @@
               return iOver ? Object.assign({}, it, iOver) : it;
             })
           : card.items;
+        let miniChallenge = card.miniChallenge;
+        if (card.miniChallenge && cOver.miniChallenge) {
+          const mcOver = cOver.miniChallenge;
+          const mergedOptions = Array.isArray(card.miniChallenge.options)
+            ? card.miniChallenge.options.map((opt, idx) => {
+                const oOver = mcOver.options && mcOver.options[idx];
+                return oOver ? Object.assign({}, opt, oOver) : opt;
+              })
+            : card.miniChallenge.options;
+          miniChallenge = Object.assign({}, card.miniChallenge, mcOver, {
+            options: mergedOptions,
+            hints: Array.isArray(mcOver.hints) ? mcOver.hints : card.miniChallenge.hints,
+          });
+        }
         let quiz = card.quiz;
         if (card.quiz && cOver.quiz) {
           const qOver = cOver.quiz;
@@ -93,7 +115,7 @@
             : card.quiz.options;
           quiz = Object.assign({}, card.quiz, qOver, { options: mergedOpts });
         }
-        return Object.assign({}, card, cOver, { items: mergedItems, quiz });
+        return Object.assign({}, card, cOver, { items: mergedItems, miniChallenge, quiz });
       });
       return Object.assign({}, lesson, lOver, { topics, cards });
     });
@@ -256,6 +278,15 @@
     return lessons.find((l) => l.id === targetId) || lessons[0];
   }
 
+  function findLocalizedCardById(cardId) {
+    const lessons = getLocalizedLessons();
+    for (let i = 0; i < lessons.length; i += 1) {
+      const card = (lessons[i].cards || []).find((c) => c.id === cardId);
+      if (card) return card;
+    }
+    return null;
+  }
+
   function clearNode(node) {
     if (!node) return;
     while (node.firstChild) node.removeChild(node.firstChild);
@@ -275,6 +306,46 @@
       percent: 0,
       isComplete: false,
     };
+  }
+
+  function getTrackChallengeIds(track) {
+    const targetTrack = track || currentTrackId || 'python';
+    const ids = [];
+    getTrackBaseLessons(targetTrack).forEach((lesson) => {
+      (lesson.cards || []).forEach((card) => {
+        if (card.miniChallenge && card.id) ids.push(card.id);
+      });
+    });
+    return ids;
+  }
+
+  function getChallengeProgressStats(track) {
+    const targetTrack = track || currentTrackId || 'python';
+    const validIds = getTrackChallengeIds(targetTrack);
+    if (TPT.progress && typeof TPT.progress.getChallengeStats === 'function') {
+      return TPT.progress.getChallengeStats(validIds, targetTrack);
+    }
+    return {
+      track: targetTrack,
+      total: validIds.length,
+      completedCount: 0,
+      completedIds: [],
+      percent: 0,
+      isComplete: false,
+    };
+  }
+
+  function getNextIncompleteLessonObj(track) {
+    const targetTrack = track || currentTrackId || 'python';
+    const lessons = getLocalizedTrackLessons(targetTrack);
+    if (!TPT.progress || typeof TPT.progress.getNextIncompleteLesson !== 'function') {
+      return null;
+    }
+    const nextId = TPT.progress.getNextIncompleteLesson(
+      getTrackBaseLessons(targetTrack).map((l) => l.id),
+      targetTrack
+    );
+    return nextId ? lessons.find((l) => l.id === nextId) || null : null;
   }
 
   function createProgressBarEl(percent, ariaLabel, idPrefix) {
@@ -470,6 +541,9 @@
 
     const trackObj = getCurrentTrackMeta();
     const stats = getTrackProgressStats(currentTrackId);
+    const challengeStats = getChallengeProgressStats(currentTrackId);
+    const nextLesson = getNextIncompleteLessonObj(currentTrackId);
+    const currentLesson = getCurrentLesson();
 
     const card = document.createElement('div');
     card.className = 'track-progress-card';
@@ -497,11 +571,47 @@
     head.appendChild(summaryEl);
 
     const trackBar = createProgressBarEl(stats.percent, t('progress.barAria'), 'track-progress-fill');
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'track-progress-meta';
+
+    if (challengeStats.total > 0) {
+      const challengesEl = document.createElement('span');
+      challengesEl.id = 'track-challenges-summary';
+      challengesEl.className = 'track-challenges-summary';
+      challengesEl.textContent = t('progress.challengesSummary', {
+        done: challengeStats.completedCount,
+        total: challengeStats.total,
+      });
+      metaRow.appendChild(challengesEl);
+    }
+
+    const storageNoteEl = document.createElement('span');
+    storageNoteEl.id = 'track-storage-note';
+    storageNoteEl.className = 'track-storage-note';
+    storageNoteEl.textContent = t('progress.savedLocallyNote');
+
+    metaRow.appendChild(storageNoteEl);
+
     main.appendChild(head);
     main.appendChild(trackBar);
+    main.appendChild(metaRow);
 
     const ctaWrap = document.createElement('div');
     ctaWrap.className = 'track-progress-cta';
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'track-progress-buttons';
+
+    if (nextLesson && currentLesson && nextLesson.id !== currentLesson.id) {
+      const continueBtn = document.createElement('button');
+      continueBtn.type = 'button';
+      continueBtn.id = 'continue-next-lesson-btn';
+      continueBtn.setAttribute('data-select-lesson', nextLesson.id);
+      continueBtn.className = 'btn-soft btn-continue-next';
+      continueBtn.textContent = t('progress.continueNextBtn', { n: nextLesson.number });
+      btnRow.appendChild(continueBtn);
+    }
 
     const certBtn = document.createElement('button');
     certBtn.type = 'button';
@@ -513,6 +623,7 @@
     certBtn.textContent = stats.isComplete
       ? t('progress.certUnlockedBtn')
       : t('progress.certLockedBtn');
+    btnRow.appendChild(certBtn);
 
     const hintEl = document.createElement('p');
     hintEl.id = 'track-certificate-hint';
@@ -521,7 +632,7 @@
       ? t('progress.certUnlockedHint')
       : t('progress.certLockedHint');
 
-    ctaWrap.appendChild(certBtn);
+    ctaWrap.appendChild(btnRow);
     ctaWrap.appendChild(hintEl);
 
     card.appendChild(main);
@@ -595,6 +706,7 @@
     if (!host) return;
     clearNode(host);
 
+    const nextLesson = getNextIncompleteLessonObj(currentTrackId);
     const current = getCurrentLesson();
     const activeLessonId = current ? current.id : '';
     const frag = document.createDocumentFragment();
@@ -635,6 +747,11 @@
         doneBadge.setAttribute('aria-label', t('progress.lessonDoneBadge'));
         doneBadge.textContent = '✅';
         labelRow.appendChild(doneBadge);
+      } else if (nextLesson && lesson.id === nextLesson.id) {
+        const nextBadge = document.createElement('span');
+        nextBadge.className = active ? 'next-lesson-pill is-on-active' : 'next-lesson-pill';
+        nextBadge.textContent = t('progress.nextStepBadge');
+        labelRow.appendChild(nextBadge);
       }
 
       const titleSpan = document.createElement('span');
@@ -726,6 +843,116 @@
         `
           )
           .join('')}
+      </div>
+    `;
+  }
+
+  function renderMiniChallenge(card) {
+    const mc = card && card.miniChallenge;
+    if (!mc) return '';
+
+    const safeId = escapeHtml(card.id);
+    const state = getChallengeState(card.id);
+    const isPersistedDone = Boolean(
+      TPT.progress &&
+        typeof TPT.progress.isChallengeCompleted === 'function' &&
+        TPT.progress.isChallengeCompleted(card.id, currentTrackId)
+    );
+    const hints = Array.isArray(mc.hints) ? mc.hints : [];
+    const totalHints = hints.length;
+    const hintsRevealed = Math.min(state.hintsRevealed, totalHints);
+    const hasHintsLeft = hintsRevealed < totalHints;
+    const showRetry = state.feedback === 'wrong' || state.feedback === 'correct' || isPersistedDone;
+
+    const optionsHtml = (mc.options || [])
+      .map((opt) => {
+        const optId = escapeHtml(opt.id);
+        const checkedAttr = state.selectedOption === opt.id ? ' checked' : '';
+        return `
+          <label class="mini-challenge-option">
+            <input type="radio" class="sr-only" name="mc-${safeId}" value="${optId}" data-mc-option="${safeId}"${checkedAttr} />
+            <span class="mini-challenge-option-pill">${escapeHtml(opt.label)}</span>
+          </label>
+        `;
+      })
+      .join('');
+
+    const hintsHtml =
+      hintsRevealed > 0
+        ? hints
+            .slice(0, hintsRevealed)
+            .map(
+              (hintText, idx) => `
+              <div class="mini-challenge-hint-item">
+                <strong>${escapeHtml(t('lessons.miniChallengeHintPrefix', { n: idx + 1 }))}</strong>
+                <span>${escapeHtml(hintText)}</span>
+              </div>
+            `
+            )
+            .join('')
+        : '';
+
+    let feedbackHtml = '';
+    if (state.feedback === 'empty') {
+      feedbackHtml = `
+        <div class="mini-challenge-feedback is-info" role="status">
+          ${escapeHtml(t('lessons.miniChallengeSelectFirst'))}
+        </div>
+      `;
+    } else if (state.feedback === 'wrong') {
+      feedbackHtml = `
+        <div class="mini-challenge-feedback is-wrong" role="status">
+          ${escapeHtml(t('lessons.miniChallengeWrong'))}
+        </div>
+      `;
+    } else if (state.feedback === 'correct') {
+      feedbackHtml = `
+        <div class="mini-challenge-feedback is-correct" role="status">
+          <strong>${escapeHtml(t('lessons.miniChallengeCorrect'))}</strong>
+          ${mc.explanation ? `<p class="mt-1 text-sm font-medium">${escapeHtml(mc.explanation)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    const hintBtnText = hasHintsLeft
+      ? t('lessons.miniChallengeHintBtn', { next: hintsRevealed + 1, total: totalHints })
+      : t('lessons.miniChallengeHintsExhausted', { total: totalHints });
+
+    return `
+      <div class="mini-challenge-panel" data-mini-challenge="${safeId}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-navy/70">
+            ${escapeHtml(t('lessons.miniChallengeLabel'))}
+          </span>
+          ${isPersistedDone ? `<span class="badge bg-menta text-navy">${escapeHtml(t('lessons.miniChallengeDoneBadge'))}</span>` : ''}
+        </div>
+        <p class="font-display font-bold text-base sm:text-lg text-navy leading-snug">
+          ${escapeHtml(mc.question)}
+        </p>
+        ${mc.code ? renderCodeBlock(mc.code, card.lang) : ''}
+        <fieldset class="mini-challenge-options">
+          <legend class="sr-only">${escapeHtml(t('lessons.miniChallengeOptionsLegend'))}</legend>
+          ${optionsHtml}
+        </fieldset>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" class="btn-primary bg-navy text-white hover:bg-navy-800" data-mc-check="${safeId}">
+            ${escapeHtml(t('lessons.miniChallengeCheckBtn'))}
+          </button>
+          <button type="button" class="btn-soft text-sm" data-mc-hint="${safeId}" ${hasHintsLeft ? '' : 'disabled'}>
+            ${escapeHtml(hintBtnText)}
+          </button>
+          ${
+            showRetry
+              ? `<button type="button" class="btn-soft text-sm" data-mc-retry="${safeId}">${escapeHtml(t('lessons.miniChallengeRetryBtn'))}</button>`
+              : ''
+          }
+        </div>
+        <div class="mini-challenge-hints" aria-live="polite" ${hintsRevealed === 0 ? 'hidden' : ''}>
+          ${hintsHtml}
+        </div>
+        <div aria-live="polite">
+          ${feedbackHtml}
+        </div>
       </div>
     `;
   }
@@ -829,6 +1056,7 @@
               )
               .join('')}
           </div>
+          ${renderMiniChallenge(card)}
           <div class="pt-1">
             <button type="button" class="btn-primary bg-navy text-white hover:bg-navy-800"
               data-try-code="${encodedPlay}" data-try-title="${encodedTitle}" data-card-id="${card.id}">
@@ -1290,6 +1518,70 @@
       const goTabBtn = e.target.closest('[data-go-tab]');
       if (goTabBtn) {
         switchTab(goTabBtn.getAttribute('data-go-tab'));
+        return;
+      }
+
+      const mcHintBtn = e.target.closest('[data-mc-hint]');
+      if (mcHintBtn) {
+        const cardId = mcHintBtn.getAttribute('data-mc-hint');
+        const foundCard = findCardInTrackById(cardId);
+        const total = foundCard && foundCard.miniChallenge && Array.isArray(foundCard.miniChallenge.hints)
+          ? foundCard.miniChallenge.hints.length
+          : 0;
+        const st = getChallengeState(cardId);
+        if (st.hintsRevealed < total) {
+          st.hintsRevealed += 1;
+          renderLessons();
+        }
+        return;
+      }
+
+      const mcCheckBtn = e.target.closest('[data-mc-check]');
+      if (mcCheckBtn) {
+        const cardId = mcCheckBtn.getAttribute('data-mc-check');
+        const foundCard = findCardInTrackById(cardId);
+        const mc = foundCard && foundCard.miniChallenge;
+        if (!mc) return;
+        const st = getChallengeState(cardId);
+        if (!st.selectedOption) {
+          st.feedback = 'empty';
+        } else if (st.selectedOption === mc.answer) {
+          st.feedback = 'correct';
+          if (TPT.progress && typeof TPT.progress.setChallengeCompleted === 'function') {
+            TPT.progress.setChallengeCompleted(cardId, true, currentTrackId);
+          }
+          showToast(t('lessons.miniChallengeCorrect'));
+        } else {
+          st.feedback = 'wrong';
+        }
+        renderLessons();
+        return;
+      }
+
+      const mcRetryBtn = e.target.closest('[data-mc-retry]');
+      if (mcRetryBtn) {
+        const cardId = mcRetryBtn.getAttribute('data-mc-retry');
+        const st = getChallengeState(cardId);
+        st.selectedOption = null;
+        st.hintsRevealed = 0;
+        st.feedback = null;
+        renderLessons();
+      }
+    });
+
+    // Seleção de alternativa nos mini-desafios
+    document.addEventListener('change', (e) => {
+      const optInput = e.target.closest('input[data-mc-option]');
+      if (!optInput) return;
+      const cardId = optInput.getAttribute('data-mc-option');
+      if (!cardId) return;
+      const st = getChallengeState(cardId);
+      st.selectedOption = optInput.value || null;
+      if (st.feedback === 'empty') {
+        st.feedback = null;
+        renderLessons();
+        const restored = document.querySelector(`input[name="mc-${cardId}"][value="${optInput.value}"]`);
+        if (restored) restored.focus({ preventScroll: true });
       }
     });
 

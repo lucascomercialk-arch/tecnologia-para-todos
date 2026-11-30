@@ -365,10 +365,89 @@ body { -webkit-tap-highlight-color: transparent; }
   font-family: "Poppins", "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 1rem; color: var(--navy);
 }
 .track-progress-summary { font-size: .875rem; font-weight: 700; color: rgba(19,27,58,.72); }
+.track-progress-meta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .85rem;
+  margin-top: .55rem;
+}
+.track-challenges-summary { font-size: .8rem; font-weight: 700; color: rgba(19,27,58,.78); }
+.track-storage-note { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.62); }
 .track-progress-cta {
   display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; flex: 0 1 auto;
 }
+.track-progress-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .track-progress-hint { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.62); max-width: 280px; }
+
+.next-lesson-pill {
+  display: inline-flex; align-items: center;
+  padding: .1rem .45rem; border-radius: 999px;
+  font-size: .65rem; font-weight: 800; letter-spacing: .04em;
+  background: rgba(250, 204, 21, .28); color: #713F12;
+  border: 1px solid rgba(217, 119, 6, .35);
+}
+.next-lesson-pill.is-on-active {
+  background: #FACC15; color: #0A0F24; border-color: #FACC15;
+}
+
+/* ---------- Mini-desafio interativo ---------- */
+.mini-challenge-panel {
+  background: var(--creme); color: var(--navy);
+  border-radius: 1.25rem; padding: 1.15rem;
+  border: 1px solid rgba(19,27,58,.1);
+  box-shadow: 0 1px 2px rgba(19,27,58,.05);
+  display: flex; flex-direction: column; gap: .85rem;
+}
+.mini-challenge-options {
+  display: grid; gap: .55rem; border: 0; padding: 0; margin: 0;
+}
+.mini-challenge-option { position: relative; display: block; cursor: pointer; }
+.mini-challenge-option-pill {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .72rem .95rem; border-radius: .85rem;
+  background: #fff; color: var(--navy);
+  border: 2px solid rgba(19,27,58,.12);
+  font-weight: 600; font-size: .92rem;
+  transition: background .15s, border-color .15s, transform .12s;
+}
+.mini-challenge-option-pill:hover {
+  border-color: rgba(19,27,58,.32);
+  background: #F4F1EA;
+}
+.mini-challenge-option input:checked + .mini-challenge-option-pill {
+  background: var(--navy); color: #fff; border-color: var(--navy);
+  box-shadow: 0 6px 14px -8px rgba(19,27,58,.55);
+}
+.mini-challenge-option input:focus-visible + .mini-challenge-option-pill {
+  outline: 3px solid #FACC15; outline-offset: 2px;
+}
+.mini-challenge-panel button:disabled {
+  opacity: .55; cursor: not-allowed; transform: none;
+}
+.mini-challenge-hints {
+  display: grid; gap: .45rem;
+}
+.mini-challenge-hint-item {
+  background: rgba(250, 204, 21, .2); color: #713F12;
+  border: 1px solid rgba(217, 119, 6, .35);
+  border-radius: .75rem; padding: .6rem .85rem;
+  font-size: .88rem; line-height: 1.45;
+  display: flex; flex-wrap: wrap; gap: .35rem;
+}
+.mini-challenge-feedback {
+  border-radius: .85rem; padding: .75rem .95rem;
+  font-size: .9rem; font-weight: 700; line-height: 1.45;
+}
+.mini-challenge-feedback.is-info {
+  background: rgba(147, 197, 253, .28); color: #1E3A8A;
+  border: 1px solid rgba(59, 130, 246, .35);
+}
+.mini-challenge-feedback.is-wrong {
+  background: rgba(255, 107, 87, .16); color: #7F1D1D;
+  border: 1px solid rgba(220, 38, 38, .35);
+}
+.mini-challenge-feedback.is-correct {
+  background: #ECFDF7; color: #065F46;
+  border: 1px solid rgba(16, 185, 129, .45);
+}
 
 .lesson-complete-card {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
@@ -786,8 +865,42 @@ html[data-theme="dark"] .lesson-complete-card.is-done {
 html[data-theme="dark"] .track-progress-title,
 html[data-theme="dark"] .lesson-complete-title { color: #F1F5F9; }
 html[data-theme="dark"] .track-progress-summary,
+html[data-theme="dark"] .track-challenges-summary,
+html[data-theme="dark"] .track-storage-note,
 html[data-theme="dark"] .lesson-complete-hint,
 html[data-theme="dark"] .track-progress-hint { color: #CBD5E1; }
+html[data-theme="dark"] .next-lesson-pill {
+  background: rgba(250, 204, 21, .2); color: #FDE68A; border-color: rgba(250, 204, 21, .4);
+}
+html[data-theme="dark"] .next-lesson-pill.is-on-active {
+  background: #FACC15; color: #0A0F24; border-color: #FACC15;
+}
+html[data-theme="dark"] .mini-challenge-panel {
+  background: #121A33; color: #F1F5F9; border-color: rgba(148, 163, 184, .24);
+}
+html[data-theme="dark"] .mini-challenge-panel .text-navy { color: #F1F5F9; }
+html[data-theme="dark"] .mini-challenge-panel .text-navy\/70 { color: #CBD5E1; }
+html[data-theme="dark"] .mini-challenge-option-pill {
+  background: #192344; color: #F1F5F9; border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .mini-challenge-option-pill:hover {
+  background: #22305A; border-color: rgba(250, 204, 21, .45);
+}
+html[data-theme="dark"] .mini-challenge-option input:checked + .mini-challenge-option-pill {
+  background: #FACC15; color: #0A0F24; border-color: #FACC15;
+}
+html[data-theme="dark"] .mini-challenge-hint-item {
+  background: rgba(250, 204, 21, .14); color: #FDE68A; border-color: rgba(250, 204, 21, .35);
+}
+html[data-theme="dark"] .mini-challenge-feedback.is-info {
+  background: rgba(59, 130, 246, .2); color: #BFDBFE; border-color: rgba(96, 165, 250, .4);
+}
+html[data-theme="dark"] .mini-challenge-feedback.is-wrong {
+  background: rgba(255, 107, 87, .2); color: #FECACA; border-color: rgba(248, 113, 113, .45);
+}
+html[data-theme="dark"] .mini-challenge-feedback.is-correct {
+  background: #0D2B24; color: #99F6E4; border-color: rgba(94, 234, 212, .4);
+}
 html[data-theme="dark"] .btn-cert-locked {
   background-color: #192344;
   color: #64748B;
