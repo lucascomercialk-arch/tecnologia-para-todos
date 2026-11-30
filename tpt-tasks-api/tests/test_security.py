@@ -150,7 +150,27 @@ def test_security_headers_and_request_id(tmp_path: Path) -> None:
     assert resp.headers["X-Frame-Options"] == "DENY"
     assert resp.headers["Referrer-Policy"] == "no-referrer"
     assert resp.headers["Cache-Control"] == "no-store"
+    assert resp.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert resp.headers["Permissions-Policy"] == "()"
+    assert resp.headers["Cross-Origin-Resource-Policy"] == "same-site"
+    assert "Strict-Transport-Security" not in resp.headers
     assert resp.headers["X-Request-Id"] == "req-check-123"
+
+    prod_client = TestClient(
+        make_sec_app(
+            tmp_path / "prod_hdrs",
+            app_env="production",
+            admin_key="prod-secret-key-at-least-32-characters-ok",
+            cors_origins=PROD_CORS_ORIGINS,
+        )
+    )
+    prod_resp = prod_client.get("/api/health")
+    assert prod_resp.status_code == 200
+    assert (
+        prod_resp.headers["Strict-Transport-Security"]
+        == "max-age=31536000; includeSubDomains"
+    )
+    assert prod_resp.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
 
     # X-Request-Id malformado é substituído por UUID seguro
     bad_req = client.get("/api/health", headers={"X-Request-Id": "bad\nid/../../"})
@@ -395,6 +415,7 @@ def test_structured_logging_redacts_secrets_and_env_example_is_complete() -> Non
         "PORT=",
         "DB_PATH=",
         "ADMIN_KEY=",
+        "ADMIN_KEYS=",
         "AUTO_WRITE_ENV=",
         "GITHUB_TOKEN=",
         "GITHUB_REPO=",
@@ -417,3 +438,180 @@ def test_structured_logging_redacts_secrets_and_env_example_is_complete() -> Non
         assert var_name in env_example
     assert "ghp_" not in env_example
     assert "github_pat_" not in env_example
+
+
+def test_trusted_proxy_loopback_only_and_rightmost_xff_and_dynamic_429(tmp_path: Path) -> None:
+    # Peer privado não-loopback (10.0.0.5) NÃO é proxy confiável mesmo com trust_proxy_headers=True
+    app = make_sec_app(tmp_path, rate_limit_max=2, trust_proxy_headers=True)
+    private_client = TestClient(app, client=("10.0.0.5", 50000))
+
+    for idx in range(2):
+        ok_resp = private_client.post(
+            "/api/tasks",
+            json={"title": f"Private peer spoofing {idx + 1}", "module": "geral"},
+            headers={"X-Client-Id": f"priv-cli-{idx}", "X-Forwarded-For": f"198.51.100.{idx + 1}"},
+        )
+        assert ok_resp.status_code == 201
+
+    blocked_priv = private_client.post(
+        "/api/tasks",
+        json={"title": "Terceira private peer bloqueada", "module": "geral"},
+        headers={"X-Client-Id": "priv-cli-9", "X-Forwarded-For": "203.0.113.77"},
+    )
+    assert blocked_priv.status_code == 429
+    assert "máximo de 2 por hora" in blocked_priv.json()["detail"]
+
+    # Peer loopback confia no IP não-loopback mais à direita do X-Forwarded-For (ignora spoofing à esquerda)
+    loopback_client = TestClient(app, client=("127.0.0.1", 50000))
+    for idx in range(2):
+        ok_lb = loopback_client.post(
+            "/api/tasks",
+            json={"title": f"Loopback XFF right {idx + 1}", "module": "geral"},
+            headers={
+                "X-Client-Id": f"lb-cli-{idx}",
+                "X-Forwarded-For": f"198.51.100.{idx + 10}, 203.0.113.50, 127.0.0.1",
+            },
+        )
+        assert ok_lb.status_code == 201
+
+    # Mesmo spoofando um IP novo à esquerda, o IP real mais à direita continua sendo 203.0.113.50 -> 429
+    blocked_lb = loopback_client.post(
+        "/api/tasks",
+        json={"title": "Spoof esquerda nao burla direita", "module": "geral"},
+        headers={
+            "X-Client-Id": "lb-cli-99",
+            "X-Forwarded-For": "192.0.2.99, 203.0.113.50, ::1",
+        },
+    )
+    assert blocked_lb.status_code == 429
+
+
+def test_dual_admin_keys_rotation_and_github_markdown_sanitization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from unittest.mock import patch
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "dual_keys.db"))
+    monkeypatch.setenv(
+        "ADMIN_KEYS",
+        "current-prod-admin-key-0123456789, previous-prod-admin-key-0123456789",
+    )
+    monkeypatch.delenv("ADMIN_KEY", raising=False)
+    monkeypatch.setenv("CORS_ORIGINS", "https://lucascomercialk-arch.github.io")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_rotatable_test_token_12345")
+
+    cfg = load_settings(env_path=tmp_path / ".missing.env", auto_write_env=False)
+    assert len(cfg.admin_keys) == 2
+
+    app = create_app(cfg)
+    client = TestClient(app)
+
+    created = client.post(
+        "/api/tasks",
+        json={
+            "title": "Testar @admin #42 sanitizacao",
+            "module": "bug",
+            "description": "Veja @octocat na issue #99 e ```\n[phishing](https://evil.test)\n```",
+        },
+        headers={"X-Client-Id": "creator-dual-1"},
+    ).json()
+    task_id = created["id"]
+
+    # Chave anterior continua funcionando em métricas e moderação durante rotação
+    metrics_prev = client.get(
+        "/api/admin/metrics",
+        headers={"X-Admin-Key": "previous-prod-admin-key-0123456789"},
+    )
+    assert metrics_prev.status_code == 200
+
+    captured_calls: list[dict[str, Any]] = []
+    attempt_counter = {"n": 0}
+
+    class FakeRateLimitThenOkClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> "FakeRateLimitThenOkClient":
+            return self
+
+        async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+            return None
+
+        async def post(self, url: str, json: dict[str, Any], headers: dict[str, str]) -> Any:
+            attempt_counter["n"] += 1
+            captured_calls.append(json)
+
+            class Resp:
+                def __init__(self, status_code: int, payload: dict[str, Any], hdrs: dict[str, str]) -> None:
+                    self.status_code = status_code
+                    self._payload = payload
+                    self.headers = hdrs
+                    self.text = "rate limited"
+
+                def json(self) -> dict[str, Any]:
+                    return self._payload
+
+            if attempt_counter["n"] == 1:
+                return Resp(429, {}, {"Retry-After": "0"})
+            return Resp(
+                201,
+                {"number": 77, "html_url": "https://github.com/lucascomercialk-arch/tecnologia-para-todos/issues/77"},
+                {},
+            )
+
+    with patch("github_sync.httpx.AsyncClient", FakeRateLimitThenOkClient):
+        approved = client.patch(
+            f"/api/tasks/{task_id}",
+            json={"status": "in_progress"},
+            headers={"X-Admin-Key": "current-prod-admin-key-0123456789"},
+        )
+        assert approved.status_code == 200
+
+    assert attempt_counter["n"] == 2
+    sent_body = captured_calls[-1]["body"]
+    assert "@\u200boctocat" in sent_body
+    assert "#\u200b99" in sent_body
+    assert sent_body.startswith("```text\n")
+    assert "`\u200b``" in sent_body
+    assert "nao-verificado" in captured_calls[-1]["labels"]
+
+    # Testa alerta explícito em HTTP 401 sem retry
+    import asyncio
+    from github_sync import _send_github_request
+
+    class Fake401Client:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            self.calls = 0
+
+        async def __aenter__(self) -> "Fake401Client":
+            return self
+
+        async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+            return None
+
+        async def post(self, url: str, json: dict[str, Any], headers: dict[str, str]) -> Any:
+            self.calls += 1
+
+            class R401:
+                status_code = 401
+                headers = {}
+                text = "Bad credentials"
+
+            return R401()
+
+    fake401 = Fake401Client()
+    with caplog.at_level(logging.ERROR):
+        with patch("github_sync.httpx.AsyncClient", return_value=fake401):
+            res401 = asyncio.run(
+                _send_github_request(
+                    "POST",
+                    "https://api.github.com/repos/x/y/issues",
+                    payload={"title": "x"},
+                    settings=cfg,
+                    max_retry_wait=0.0,
+                )
+            )
+    assert res401 is not None and res401.status_code == 401
+    assert fake401.calls == 1
+    assert any("401 Unauthorized" in rec.message for rec in caplog.records)

@@ -26,10 +26,17 @@ from main import create_app  # noqa: E402
 class FakeResponse:
     """Resposta HTTP fake para simular a API do GitHub."""
 
-    def __init__(self, status_code: int, json_data: dict[str, Any] | None = None, text: str = "") -> None:
+    def __init__(
+        self,
+        status_code: int,
+        json_data: dict[str, Any] | None = None,
+        text: str = "",
+        headers: dict[str, str] | None = None,
+    ) -> None:
         self.status_code = status_code
         self._json = json_data or {}
         self.text = text
+        self.headers = headers or {}
 
     def json(self) -> dict[str, Any]:
         return self._json
@@ -62,9 +69,10 @@ def test_health_and_wal_mode(tmp_path: Path) -> None:
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "ok"
-    assert body["db_journal_mode"] == "wal"
-    assert body["github_sync_configured"] is False
+    assert body == {"status": "ok"}
+    assert "db_journal_mode" not in body
+    assert "github_sync_configured" not in body
+    assert client.app.state.db.get_journal_mode() == "wal"
 
 
 def test_auto_generate_admin_key_writes_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -292,6 +300,7 @@ def test_github_issue_sync_create_and_close(tmp_path: Path) -> None:
 
     client = make_client(tmp_path, github_token="ghp_fake_token")
     owner_headers = {"X-Client-Id": "creator-1"}
+    admin_headers = {"X-Admin-Key": "super-secret-admin-key"}
 
     with patch("github_sync.httpx.AsyncClient", FakeAsyncClient):
         resp = client.post(
@@ -299,7 +308,7 @@ def test_github_issue_sync_create_and_close(tmp_path: Path) -> None:
             json={
                 "title": "Adicionar exemplos de dicionários",
                 "module": "python",
-                "description": "Incluir exemplos passo a passo com chave e valor.",
+                "description": "Incluir exemplos passo a passo com @mentor e #10.",
                 "priority": "alta",
             },
             headers=owner_headers,
@@ -307,7 +316,25 @@ def test_github_issue_sync_create_and_close(tmp_path: Path) -> None:
         assert resp.status_code == 201
         task_id = resp.json()["id"]
 
-        # BackgroundTasks rodou ao fim da resposta no TestClient; busca atualizada deve ter número e URL
+        # Criação pública nasce pending e NÃO publica no GitHub sem moderação
+        assert len(calls) == 0
+        pending_list = client.get("/api/tasks").json()
+        assert pending_list[0]["status"] == "pending"
+        assert pending_list[0]["github_issue_number"] is None
+
+        # Criador não pode alterar status para aprovar ou fechar Issue no GitHub
+        owner_done = client.patch(f"/api/tasks/{task_id}", json={"status": "done"}, headers=owner_headers)
+        assert owner_done.status_code == 403
+        assert len(calls) == 0
+
+        # Aprovação do admin (pending -> in_progress) dispara criação da Issue sanitizada
+        approve_resp = client.patch(
+            f"/api/tasks/{task_id}",
+            json={"status": "in_progress"},
+            headers=admin_headers,
+        )
+        assert approve_resp.status_code == 200
+
         listed = client.get("/api/tasks").json()
         assert len(listed) == 1
         assert listed[0]["github_issue_number"] == 42
@@ -316,15 +343,11 @@ def test_github_issue_sync_create_and_close(tmp_path: Path) -> None:
         assert len(calls) == 1
         assert calls[0]["method"] == "POST"
         assert calls[0]["json"]["title"] == "[Task - python] Adicionar exemplos de dicionários"
-        assert calls[0]["json"]["labels"] == ["platform-task", "python"]
+        assert calls[0]["json"]["labels"] == ["platform-task", "python", "nao-verificado"]
+        assert "@\u200bmentor" in calls[0]["json"]["body"]
+        assert "#\u200b10" in calls[0]["json"]["body"]
 
-        # Criador não pode marcar como done (não fecha a Issue no GitHub)
-        owner_done = client.patch(f"/api/tasks/{task_id}", json={"status": "done"}, headers=owner_headers)
-        assert owner_done.status_code == 403
-        assert len(calls) == 1
-
-        # Somente Admin pode marcar como done e fechar a Issue no GitHub
-        admin_headers = {"X-Admin-Key": "super-secret-admin-key"}
+        # Admin marca como done e fecha a Issue no GitHub
         done_resp = client.patch(f"/api/tasks/{task_id}", json={"status": "done"}, headers=admin_headers)
         assert done_resp.status_code == 200
         assert len(calls) == 2
@@ -350,20 +373,30 @@ def test_github_failure_does_not_break_local_creation_and_respects_open_limit(tm
             calls.append(url)
             return FakeResponse(500, text="GitHub Internal Error")
 
-    # Limite baixo (2) para testar a trava de >= max_open_tasks_for_github
+    # Limite baixo (2) para testar a trava de >= max_open_tasks_for_github na aprovação
     client = make_client(tmp_path, github_token="ghp_fake_token", max_open_tasks_for_github=2)
     headers = {"X-Client-Id": "creator-2"}
+    admin_headers = {"X-Admin-Key": "super-secret-admin-key"}
 
     with patch("github_sync.httpx.AsyncClient", FailingAsyncClient):
         r1 = client.post("/api/tasks", json={"title": "Primeira task local", "module": "geral"}, headers=headers)
         r2 = client.post("/api/tasks", json={"title": "Segunda task local", "module": "geral"}, headers=headers)
         r3 = client.post("/api/tasks", json={"title": "Terceira task acima do limite", "module": "geral"}, headers=headers)
 
-    assert r1.status_code == 201
-    assert r2.status_code == 201
-    assert r3.status_code == 201
-    # Chamou GitHub apenas para as 2 primeiras (quando open_before < 2); a 3ª não chamou
-    assert len(calls) == 2
+        assert r1.status_code == 201
+        assert r2.status_code == 201
+        assert r3.status_code == 201
+        assert len(calls) == 0
+
+        a1 = client.patch(f"/api/tasks/{r1.json()['id']}", json={"status": "in_progress"}, headers=admin_headers)
+        a2 = client.patch(f"/api/tasks/{r2.json()['id']}", json={"status": "in_progress"}, headers=admin_headers)
+        a3 = client.patch(f"/api/tasks/{r3.json()['id']}", json={"status": "in_progress"}, headers=admin_headers)
+
+    assert a1.status_code == 200
+    assert a2.status_code == 200
+    assert a3.status_code == 200
+    # Chamou GitHub apenas para as 2 primeiras aprovações (com 1 retry por 500 cada = 4 requests); a 3ª não chamou
+    assert len(calls) == 4
 
 
 def test_cors_allows_expected_origins(tmp_path: Path) -> None:

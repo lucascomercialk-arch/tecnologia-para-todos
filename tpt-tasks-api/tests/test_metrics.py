@@ -59,7 +59,8 @@ def test_metrics_table_exists_and_wal_mode_active(tmp_path: Path) -> None:
     client = TestClient(app)
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.json()["db_journal_mode"] == "wal"
+    assert health.json() == {"status": "ok"}
+    assert app.state.db.get_journal_mode() == "wal"
 
     with closing(sqlite3.connect(app.state.settings.db_path)) as conn:
         row = conn.execute(
