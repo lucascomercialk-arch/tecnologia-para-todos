@@ -88,6 +88,20 @@
             { label: 'Muestra tu país' },
             { label: 'Muestra una frase sobre ti' },
           ],
+          miniChallenge: {
+            question: 'Quieres pedir la edad de la persona y usar ese número en una cuenta. ¿Qué línea lo hace de la forma correcta?',
+            options: [
+              { id: 'a', label: 'idade = str(input("Tu edad: "))' },
+              { id: 'b', label: 'idade = int(input("Tu edad: "))' },
+              { id: 'c', label: 'idade = print(input("Tu edad: "))' },
+            ],
+            hints: [
+              'Recuerda que input() siempre devuelve texto (str), aunque la persona escriba números.',
+              'Para hacer cálculos después, debemos convertir ese texto a número entero.',
+              'Envuelve input(...) con int(...) para guardar un número entero en la variable.',
+            ],
+            explanation: 'input() devuelve texto e int() convierte ese texto en número entero para poder calcular.',
+          },
         },
         'a1-variaveis': {
           tag: 'variables',
@@ -247,6 +261,20 @@
             { label: 'Añade una más con append()' },
             { label: 'Muestra el total con len()' },
           ],
+          miniChallenge: {
+            question: 'Observa el código de abajo. ¿Qué se mostrará en pantalla cuando se ejecute?',
+            options: [
+              { id: 'a', label: 'Curitiba 3' },
+              { id: 'b', label: 'Recife 4' },
+              { id: 'c', label: 'Manaus 4' },
+            ],
+            hints: [
+              'En listas de Python, el conteo de posiciones (índices) empieza en 0, no en 1.',
+              'cidades[0] toma el primer elemento de la lista, y append() añade el nuevo elemento al final.',
+              'Al añadir "Manaus" al final, la lista queda con 4 elementos; mira qué ciudad está en la posición [0].',
+            ],
+            explanation: 'cidades[0] es "Recife" (primera posición) y, tras append("Manaus"), len(cidades) devuelve 4.',
+          },
         },
         'a2-for': {
           tag: 'for',
@@ -399,6 +427,20 @@
             { label: 'Haz una cuenta 3, 2, 1 con sleep(0.5)' },
             { label: 'Sortea y muestra quién ganó con choice()' },
           ],
+          miniChallenge: {
+            question: 'Creaste nomes = ["Ana", "Bruno", "Carlos", "Diana"]. ¿Qué comando sortea un nombre de esta lista?',
+            options: [
+              { id: 'a', label: 'random.randint(nomes)' },
+              { id: 'b', label: 'random.choice(nomes)' },
+              { id: 'c', label: 'time.sleep(nomes)' },
+            ],
+            hints: [
+              'La biblioteca time sirve para pausas; los sorteos están en la biblioteca random.',
+              'randint() sortea entre dos números enteros, no directamente de una lista de textos.',
+              'Usa la función de random cuyo nombre en inglés significa “elegir” pasando la lista nomes.',
+            ],
+            explanation: 'random.choice(nomes) elige al azar un elemento de la lista nomes.',
+          },
         },
         'a3-jogo-adivinhacao': {
           tag: 'Mini Proyecto',
@@ -507,6 +549,20 @@
             { label: 'Print your country' },
             { label: 'Print a sentence about you' },
           ],
+          miniChallenge: {
+            question: 'You want to ask for someone’s age and use that number in math. Which line does it correctly?',
+            options: [
+              { id: 'a', label: 'idade = str(input("Your age: "))' },
+              { id: 'b', label: 'idade = int(input("Your age: "))' },
+              { id: 'c', label: 'idade = print(input("Your age: "))' },
+            ],
+            hints: [
+              'Remember that input() always returns text (str), even when digits are typed.',
+              'To do calculations later, we need to convert that text into a whole number.',
+              'Wrap input(...) inside int(...) to store a whole number in the variable.',
+            ],
+            explanation: 'input() returns text and int() converts that text into an integer ready for math.',
+          },
         },
         'a1-variaveis': {
           tag: 'variables',
@@ -666,6 +722,20 @@
             { label: 'Add another one with append()' },
             { label: 'Print the total using len()' },
           ],
+          miniChallenge: {
+            question: 'Look at the code below. What will it display on screen when it runs?',
+            options: [
+              { id: 'a', label: 'Curitiba 3' },
+              { id: 'b', label: 'Recife 4' },
+              { id: 'c', label: 'Manaus 4' },
+            ],
+            hints: [
+              'In Python lists, position counting (indexes) starts at 0, not at 1.',
+              'cidades[0] reads the first list item, and append() adds the new item at the end.',
+              'With "Manaus" added at the end, the list now has 4 items; check which city is at index [0].',
+            ],
+            explanation: 'cidades[0] is "Recife" (first position) and, after append("Manaus"), len(cidades) returns 4.',
+          },
         },
         'a2-for': {
           tag: 'for',
@@ -818,6 +888,20 @@
             { label: 'Run a 3, 2, 1 countdown with sleep(0.5)' },
             { label: 'Pick and print the winner with choice()' },
           ],
+          miniChallenge: {
+            question: 'You created nomes = ["Ana", "Bruno", "Carlos", "Diana"]. Which command picks one name from this list?',
+            options: [
+              { id: 'a', label: 'random.randint(nomes)' },
+              { id: 'b', label: 'random.choice(nomes)' },
+              { id: 'c', label: 'time.sleep(nomes)' },
+            ],
+            hints: [
+              'The time library handles pauses; random draws live in the random library.',
+              'randint() picks between two integers, not directly from a list of strings.',
+              'Call the random function that picks a random item ("choice") passing the list nomes.',
+            ],
+            explanation: 'random.choice(nomes) randomly selects one item from the list nomes.',
+          },
         },
         'a3-jogo-adivinhacao': {
           tag: 'Mini Project',

@@ -13,6 +13,7 @@ test.describe('Navegação das aulas e glossário', () => {
 
     await expect(page.locator('#view-aulas')).toBeVisible();
     await expect(page).toHaveURL(/#aulas$/);
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#lesson-hero')).toContainText('Primeiros Passos');
 
     // Troca para Aula 2 e depois Aula 3

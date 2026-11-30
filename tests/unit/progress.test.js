@@ -113,4 +113,73 @@ describe('js/progress.js — localStorage tpt_progress', () => {
     expect(fixedAnon).toMatch(/^usr_[a-f0-9]{8,16}$/);
     expect(progress.getCompletedLessons('python')).toEqual(['aula-1']);
   });
+
+  it('persiste e deduplica mini-desafios concluídos em tpt_challenges com evento onChange e stats', () => {
+    const { windowObj, localStorage } = loadProgressContext();
+    const progress = windowObj.TPT.progress;
+
+    const events = [];
+    progress.onChange((evt) => events.push(evt));
+
+    expect(progress.getCompletedChallenges('python')).toEqual([]);
+    expect(progress.isChallengeCompleted('a1-desafio-1', 'python')).toBe(false);
+
+    const first = progress.setChallengeCompleted('a1-desafio-1', true, 'python');
+    expect(first).toEqual({ changed: true, completed: true });
+    expect(progress.isChallengeCompleted('a1-desafio-1', 'python')).toBe(true);
+
+    // Chamada repetida não duplica nem emite evento extra
+    const dup = progress.setChallengeCompleted('a1-desafio-1', true, 'python');
+    expect(dup).toEqual({ changed: false, completed: true });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      type: 'challenge',
+      track: 'python',
+      challengeId: 'a1-desafio-1',
+      completed: true,
+      completedChallenges: ['a1-desafio-1'],
+    });
+
+    const stats = progress.getChallengeStats(['a1-desafio-1', 'a2-desafio-2', 'a3-desafio-1'], 'python');
+    expect(stats).toEqual({
+      track: 'python',
+      total: 3,
+      completedCount: 1,
+      completedIds: ['a1-desafio-1'],
+      percent: 33,
+      isComplete: false,
+    });
+
+    const saved = JSON.parse(localStorage.getItem('tpt_challenges'));
+    expect(saved.python).toEqual(['a1-desafio-1']);
+  });
+
+  it('auto-repara tpt_challenges corrompido ou com IDs inválidos e calcula próxima aula', () => {
+    const { windowObj, localStorage } = loadProgressContext();
+    const progress = windowObj.TPT.progress;
+
+    localStorage.setItem('tpt_challenges', '{corrupted');
+    expect(progress.getCompletedChallenges('python')).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('tpt_challenges'))).toEqual({ python: [] });
+
+    localStorage.setItem(
+      'tpt_challenges',
+      JSON.stringify({
+        python: ['a1-desafio-1', '<script>alert(1)</script>', 'a1-desafio-1', 42],
+        '<bad-track>': ['x'],
+      })
+    );
+    expect(progress.getCompletedChallenges('python')).toEqual(['a1-desafio-1']);
+    expect(JSON.parse(localStorage.getItem('tpt_challenges'))).toEqual({
+      python: ['a1-desafio-1'],
+    });
+
+    const order = ['aula-1', 'aula-2', 'aula-3'];
+    expect(progress.getNextIncompleteLesson(order, 'python')).toBe('aula-1');
+    progress.setLessonCompleted('aula-1', true, 'python');
+    expect(progress.getNextIncompleteLesson(order, 'python')).toBe('aula-2');
+    progress.setLessonCompleted('aula-2', true, 'python');
+    progress.setLessonCompleted('aula-3', true, 'python');
+    expect(progress.getNextIncompleteLesson(order, 'python')).toBeNull();
+  });
 });
