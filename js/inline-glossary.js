@@ -140,7 +140,7 @@
   };
 
   const SKIP_ANCESTOR_SELECTOR =
-    '.code-block, .output-box, pre, code, button, a, h1, h2, h3, h4, .badge, [data-glossary-term], [aria-hidden="true"]';
+    '.code-block, .output-box, .mini-challenge-panel, .logic-quiz-panel, pre, code, button, a, h1, h2, h3, h4, .badge, [data-glossary-term], [aria-hidden="true"]';
 
   const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
 

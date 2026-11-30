@@ -13,6 +13,7 @@ test.describe('Navegação das aulas e glossário', () => {
 
     await expect(page.locator('#view-aulas')).toBeVisible();
     await expect(page).toHaveURL(/#aulas$/);
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#lesson-hero')).toContainText('Primeiros Passos');
 
     // Troca para Aula 2 e depois Aula 3
@@ -78,6 +79,7 @@ test.describe('Navegação das aulas e glossário', () => {
 
     await page.goto('/#aulas');
     await expect(page.locator('#view-aulas')).toBeVisible();
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#lesson-hero')).toContainText('Primeiros Passos');
 
     // Nunca altera blocos de código ou saídas esperadas
@@ -135,5 +137,46 @@ test.describe('Navegação das aulas e glossário', () => {
     await firstTryBtn.click();
     await expect(page.locator('#view-playground')).toBeVisible();
     await expect(page.locator('#glossary-popover')).toBeHidden();
+  });
+
+  test('exibe chips por matéria com contadores, busca sem acentos, fallback cruzado e deep-linking seguro', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    await setupOfflineSafeRoutes(page);
+    await mockTasksApi(page);
+
+    // Deep-link válido (#glossario?track=logic) pré-seleciona Lógica com aria-pressed="true"
+    await page.goto('/#glossario?track=logic');
+    await expect(page.locator('#view-glossario')).toBeVisible();
+    await expect(page.locator('[data-glossary-track="logic"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-glossary-track="all"]')).toContainText('Todos (');
+
+    // Busca sem acentos ("variavel" encontra "variável" em Lógica)
+    await page.fill('#glossary-search', 'variavel');
+    await expect(page.locator('#glossary-grid')).toContainText('variável');
+
+    // Seleciona matéria Geral com busca "print()" -> dispara fallback cruzado e mantém busca ao clicar em Todos
+    await page.click('[data-glossary-track="general"]');
+    await page.fill('#glossary-search', 'print()');
+    await expect(page.locator('#glossary-cross-fallback')).toBeVisible();
+    await expect(page.locator('#glossary-cross-btn')).toContainText('Ver 1 resultado(s) em Todos');
+
+    await page.click('#glossary-cross-btn');
+    await expect(page.locator('[data-glossary-track="all"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#glossary-search')).toHaveValue('print()');
+    await expect(page.locator('#glossary-grid')).toContainText('print()');
+    await expect(page.locator('#glossary-grid')).toContainText('🐍 Python');
+
+    // Parâmetro malicioso na URL cai com segurança em "all" sem XSS nem pageerror
+    await page.goto('/#glossario?track=%3Cscript%3Ealert(1)%3C/script%3E');
+    await expect(page.locator('[data-glossary-track="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+    expect(pageErrors).toEqual([]);
   });
 });

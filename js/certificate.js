@@ -62,18 +62,24 @@
     if (typeof TPT.showToast === 'function') TPT.showToast(msg);
   }
 
-  function getTrackLessons() {
-    return Array.isArray(root.TPT_LESSONS) ? root.TPT_LESSONS : [];
+  function getTrackLessons(track) {
+    const t = normalizeTrack(track);
+    if (t === 'python') {
+      return Array.isArray(root.TPT_LESSONS) ? root.TPT_LESSONS : [];
+    }
+    const extra = root.TPT_EXTRA_LESSONS && root.TPT_EXTRA_LESSONS[t];
+    return Array.isArray(extra) ? extra : [];
   }
 
   function isTrackComplete(track) {
-    const lessons = getTrackLessons();
+    const t = normalizeTrack(track);
+    const lessons = getTrackLessons(t);
     if (!lessons.length || !TPT.progress || typeof TPT.progress.getTrackStats !== 'function') {
       return false;
     }
     const stats = TPT.progress.getTrackStats(
       lessons.map((l) => l.id),
-      normalizeTrack(track)
+      t
     );
     return Boolean(stats.isComplete);
   }
@@ -479,7 +485,7 @@
         ? document.createElement('canvas')
         : null);
 
-    const lessons = getTrackLessons();
+    const lessons = getTrackLessons(track);
     const lessonsCount = lessons.length || 3;
     const defaultTrackHours =
       track === 'python'
@@ -558,7 +564,7 @@
     const previewName = check.ok
       ? check.value
       : tLang(certLang, 'certificate.canvas.previewFallbackName');
-    const lessons = getTrackLessons();
+    const lessons = getTrackLessons(activeTrack);
     const defaultTrackHours =
       activeTrack === 'python'
         ? (lessons.length || 3) * 2

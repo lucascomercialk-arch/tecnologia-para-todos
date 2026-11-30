@@ -14,6 +14,7 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
 
     await page.goto('/#aulas');
     await expect(page.locator('#view-aulas')).toBeVisible();
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#track-progress-summary')).toContainText('0 de 3 aulas concluídas · 0%');
 
     const certBtn = page.locator('#open-certificate-btn');
@@ -39,6 +40,7 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
 
     // Recarrega a página -> progresso persiste em localStorage (tpt_progress)
     await page.reload();
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#track-progress-summary')).toContainText('2 de 3 aulas concluídas · 67%');
     await expect(certBtn).toBeDisabled();
 
@@ -112,9 +114,10 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     await page.goto('/');
     await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'tab_view' && e.meta.tab === 'inicio')).toBe(true);
 
-    // Troca para aba Aulas e conclui Aula 1 (cliques repetidos na mesma aula sofrem debounce no cliente)
+    // Troca para aba Aulas, entra na trilha Python e conclui Aula 1 (cliques repetidos na mesma aula sofrem debounce no cliente)
     await page.click('#tab-aulas');
     await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'tab_view' && e.meta.tab === 'aulas')).toBe(true);
+    await page.click('[data-open-track="python"]');
 
     await page.click('#lesson-complete-btn'); // marca concluída -> envia
     await page.click('#lesson-complete-btn'); // desmarca
