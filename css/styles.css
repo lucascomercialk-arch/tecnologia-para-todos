@@ -409,6 +409,102 @@ body { -webkit-tap-highlight-color: transparent; }
   cursor: not-allowed;
 }
 
+/* ---------- Hub de Trilhas & Quizzes de Lógica & Modo Web ---------- */
+.hub-overall-card {
+  background: #fff; border: 1px solid rgba(19,27,58,.1); border-radius: 1.5rem;
+  padding: 1.25rem 1.5rem; box-shadow: 0 1px 2px rgba(19,27,58,.04), 0 8px 24px -12px rgba(19,27,58,.14);
+}
+.hub-track-card {
+  display: flex; flex-direction: column; gap: .65rem;
+  background: #fff; border: 1px solid rgba(19,27,58,.1); border-radius: 1.5rem;
+  padding: 1.4rem; box-shadow: 0 1px 2px rgba(19,27,58,.04), 0 8px 24px -12px rgba(19,27,58,.12);
+  transition: transform .18s, box-shadow .18s;
+}
+.hub-track-card:hover:not(.is-coming-soon) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -18px rgba(19,27,58,.24);
+}
+.hub-track-card.is-coming-soon { opacity: .82; background: #F4F1EA; }
+.hub-badge-level {
+  display: inline-flex; align-items: center;
+  padding: .25rem .65rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+  background: #EDE9FE; color: #312E81; border: 1px solid rgba(99,102,241,.25);
+}
+.hub-badge-soon {
+  display: inline-flex; align-items: center;
+  padding: .25rem .65rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+  background: #E2E8F0; color: #334155;
+}
+.hub-back-btn {
+  display: inline-flex; align-items: center; gap: .45rem;
+  background: #fff; color: var(--navy); font-weight: 800; font-size: .88rem;
+  padding: .55rem 1rem; border-radius: .85rem;
+  border: 1px solid rgba(19,27,58,.12); box-shadow: 0 1px 2px rgba(19,27,58,.04);
+  transition: background .15s, transform .15s;
+}
+.hub-back-btn:hover { background: #F4F1EA; transform: translateY(-1px); }
+
+.pg-mode-switcher {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px; border-radius: .9rem; background: #fff;
+  border: 1px solid rgba(19,27,58,.1); box-shadow: 0 1px 2px rgba(19,27,58,.04);
+}
+.pg-mode-btn {
+  padding: .45rem .85rem; border-radius: .7rem; font-size: .82rem; font-weight: 800;
+  color: rgba(19,27,58,.72); transition: background .15s, color .15s;
+}
+.pg-mode-btn[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.pg-web-file-tab {
+  font-family: "JetBrains Mono", monospace; font-size: .78rem; font-weight: 700;
+  color: #CBD5E1; background: rgba(255,255,255,.06);
+  padding: .35rem .75rem; border-radius: .6rem; border: 1px solid rgba(255,255,255,.08);
+  transition: background .15s, color .15s;
+}
+.pg-web-file-tab[aria-pressed="true"] {
+  background: var(--navy-950); color: #FACC15; border-color: rgba(250,204,21,.45);
+}
+.pg-web-textarea {
+  width: 100%; height: 100%; min-height: 240px; resize: none; border: 0; outline: none;
+  background: var(--navy-950); color: #E2E8F0; padding: 1rem 1.2rem;
+  font-family: "JetBrains Mono", monospace; font-size: 15px; line-height: 1.65; tab-size: 4;
+}
+.pg-web-iframe {
+  width: 100%; height: 100%; min-height: 260px; border: 0; background: #fff;
+}
+
+.logic-quiz-panel {
+  background: var(--creme); color: var(--navy);
+  border-radius: 1.25rem; padding: 1.15rem;
+  border: 1px solid rgba(19,27,58,.1);
+  display: flex; flex-direction: column; gap: .85rem;
+}
+.logic-quiz-options {
+  display: grid; gap: .55rem; border: 0; padding: 0; margin: 0;
+}
+.logic-quiz-option { position: relative; display: block; cursor: pointer; }
+.logic-quiz-option-pill {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .75rem .95rem; border-radius: .85rem;
+  background: #fff; color: var(--navy);
+  border: 2px solid rgba(19,27,58,.12);
+  font-weight: 600; font-size: .95rem; transition: background .15s, border-color .15s;
+}
+.logic-quiz-option-pill:hover { background: #F4F1EA; border-color: rgba(19,27,58,.32); }
+.logic-quiz-option input:checked + .logic-quiz-option-pill {
+  background: var(--navy); color: #fff; border-color: var(--navy);
+}
+.logic-quiz-option input:focus-visible + .logic-quiz-option-pill {
+  outline: 3px solid #FACC15; outline-offset: 2px;
+}
+.logic-quiz-feedback {
+  border-radius: .85rem; padding: .75rem .95rem; font-size: .9rem; font-weight: 700; line-height: 1.45;
+}
+.logic-quiz-feedback.is-info { background: rgba(147,197,253,.28); color: #1E3A8A; border: 1px solid rgba(59,130,246,.35); }
+.logic-quiz-feedback.is-wrong { background: rgba(255,107,87,.16); color: #7F1D1D; border: 1px solid rgba(220,38,38,.35); }
+.logic-quiz-feedback.is-correct { background: #ECFDF7; color: #065F46; border: 1px solid rgba(16,185,129,.45); }
+
 /* ---------- Modal de Certificado ---------- */
 .cert-modal {
   position: fixed; inset: 0; z-index: 55;
@@ -697,6 +793,38 @@ html[data-theme="dark"] .btn-cert-locked {
   color: #64748B;
   border-color: rgba(148, 163, 184, .18);
 }
+html[data-theme="dark"] .hub-overall-card,
+html[data-theme="dark"] .hub-track-card {
+  background-color: #121A33; border-color: rgba(148, 163, 184, .2);
+}
+html[data-theme="dark"] .hub-track-card.is-coming-soon {
+  background-color: #0F172A; opacity: .82;
+}
+html[data-theme="dark"] .hub-badge-level {
+  background: rgba(196, 181, 253, .16); color: #DDD6FE; border-color: rgba(196, 181, 253, .35);
+}
+html[data-theme="dark"] .hub-badge-soon { background: #1E293B; color: #94A3B8; }
+html[data-theme="dark"] .hub-back-btn,
+html[data-theme="dark"] .pg-mode-switcher {
+  background-color: #121A33; color: #F1F5F9; border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .hub-back-btn:hover { background-color: #1E2A52; }
+html[data-theme="dark"] .pg-mode-btn { color: #CBD5E1; }
+html[data-theme="dark"] .pg-mode-btn[aria-pressed="true"] { background-color: #FACC15; color: #0A0F24; }
+html[data-theme="dark"] .logic-quiz-panel {
+  background: #121A33; color: #F1F5F9; border-color: rgba(148, 163, 184, .24);
+}
+html[data-theme="dark"] .logic-quiz-panel .text-navy { color: #F1F5F9; }
+html[data-theme="dark"] .logic-quiz-option-pill {
+  background: #192344; color: #F1F5F9; border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .logic-quiz-option-pill:hover { background: #22305A; }
+html[data-theme="dark"] .logic-quiz-option input:checked + .logic-quiz-option-pill {
+  background: #FACC15; color: #0A0F24; border-color: #FACC15;
+}
+html[data-theme="dark"] .logic-quiz-feedback.is-info { background: rgba(59,130,246,.2); color: #BFDBFE; }
+html[data-theme="dark"] .logic-quiz-feedback.is-wrong { background: rgba(255,107,87,.2); color: #FECACA; }
+html[data-theme="dark"] .logic-quiz-feedback.is-correct { background: #0D2B24; color: #99F6E4; }
 html[data-theme="dark"] .cert-modal-card {
   background-color: #121A33;
   color: #F1F5F9;

@@ -6,6 +6,8 @@
 
   const TPT = (window.TPT = window.TPT || {});
   const LESSONS = window.TPT_LESSONS || [];
+  const TRACKS = window.TPT_TRACKS || [];
+  const EXTRA_LESSONS = window.TPT_EXTRA_LESSONS || {};
   const GLOSSARY = window.TPT_GLOSSARY || [];
   const { highlightPython, escapeHtml } = TPT.syntax;
 
@@ -13,10 +15,21 @@
   const STORAGE_DONE_KEY = 'tpt.completedCards';
 
   let currentTab = 'inicio';
+  let lessonsViewMode = 'hub';
+  let currentTrackId = 'python';
   let currentLessonId = localStorage.getItem(STORAGE_LESSON_KEY) || (LESSONS[0] && LESSONS[0].id) || 'aula-1';
+  const currentLessonByTrack = { python: currentLessonId };
+  const quizUiState = Object.create(null);
   let currentGlossaryCat = 'all';
   let glossaryQuery = '';
   let completedCards = new Set();
+
+  function getQuizState(cardId) {
+    if (!quizUiState[cardId]) {
+      quizUiState[cardId] = { selectedOption: null, feedback: null };
+    }
+    return quizUiState[cardId];
+  }
 
   function t(key, vars) {
     return TPT.i18n && typeof TPT.i18n.t === 'function' ? TPT.i18n.t(key, vars) : key;
@@ -26,15 +39,35 @@
     return TPT.i18n && typeof TPT.i18n.getLang === 'function' ? TPT.i18n.getLang() : 'pt';
   }
 
-  function getLocalizedLessons() {
+  function getTrackBaseLessons(trackId) {
+    if (trackId === 'python') return LESSONS;
+    const extra = EXTRA_LESSONS && EXTRA_LESSONS[trackId];
+    return Array.isArray(extra) ? extra : [];
+  }
+
+  function getLocalizedTracks() {
     const lang = currentLang();
-    const map = window.TPT_LESSONS_I18N && window.TPT_LESSONS_I18N[lang];
-    if (lang === 'pt' || !map) return LESSONS;
+    const map = window.TPT_TRACKS_I18N && window.TPT_TRACKS_I18N[lang] && window.TPT_TRACKS_I18N[lang].tracks;
+    if (lang === 'pt' || !map) return TRACKS;
+    return TRACKS.map((track) => {
+      const over = map[track.id];
+      return over ? Object.assign({}, track, over) : track;
+    });
+  }
+
+  function getLocalizedTrackLessons(trackId) {
+    const baseLessons = getTrackBaseLessons(trackId);
+    const lang = currentLang();
+    const map =
+      trackId === 'python'
+        ? window.TPT_LESSONS_I18N && window.TPT_LESSONS_I18N[lang]
+        : window.TPT_TRACKS_I18N && window.TPT_TRACKS_I18N[lang];
+    if (lang === 'pt' || !map) return baseLessons;
 
     const lessonOverrides = map.lessons || {};
     const cardOverrides = map.cards || {};
 
-    return LESSONS.map((lesson) => {
+    return baseLessons.map((lesson) => {
       const lOver = lessonOverrides[lesson.id] || {};
       const topics = (lesson.topics || []).map((topic, idx) => {
         const tOver = lOver.topics && lOver.topics[idx];
@@ -49,10 +82,25 @@
               return iOver ? Object.assign({}, it, iOver) : it;
             })
           : card.items;
-        return Object.assign({}, card, cOver, { items: mergedItems });
+        let quiz = card.quiz;
+        if (card.quiz && cOver.quiz) {
+          const qOver = cOver.quiz;
+          const mergedOpts = Array.isArray(card.quiz.options)
+            ? card.quiz.options.map((opt, idx) => {
+                const oOver = qOver.options && qOver.options[idx];
+                return oOver ? Object.assign({}, opt, oOver) : opt;
+              })
+            : card.quiz.options;
+          quiz = Object.assign({}, card.quiz, qOver, { options: mergedOpts });
+        }
+        return Object.assign({}, card, cOver, { items: mergedItems, quiz });
       });
       return Object.assign({}, lesson, lOver, { topics, cards });
     });
+  }
+
+  function getLocalizedLessons() {
+    return getLocalizedTrackLessons(currentTrackId);
   }
 
   function getLocalizedGlossary() {
@@ -110,18 +158,20 @@
   }
 
   /* ---------- Bloco de código reutilizável ---------- */
-  function renderCodeBlock(code) {
+  function renderCodeBlock(code, lang) {
     const encoded = encodeURIComponent(code);
+    const codeLang = lang === 'html' ? 'html / css' : 'python';
+    const bodyHtml = lang === 'html' ? escapeHtml(code) : highlightPython(code);
     return `
       <div class="code-block">
         <div class="code-block-head">
           <span class="dot bg-coral"></span>
           <span class="dot bg-sol"></span>
           <span class="dot bg-menta"></span>
-          <span class="ml-2 font-mono text-xs text-slate-400">python</span>
+          <span class="ml-2 font-mono text-xs text-slate-400">${escapeHtml(codeLang)}</span>
           <button type="button" class="copy-btn" data-copy-code="${encoded}" title="${escapeHtml(t('lessons.copyTitle'))}">${escapeHtml(t('lessons.copyBtn'))}</button>
         </div>
-        <pre><code>${highlightPython(code)}</code></pre>
+        <pre><code>${bodyHtml}</code></pre>
       </div>
     `;
   }
@@ -149,7 +199,9 @@
       history.replaceState(null, '', `#${target}`);
     }
 
-    if (target === 'playground' && TPT.playground) {
+    if (target === 'aulas') {
+      renderAulasView();
+    } else if (target === 'playground' && TPT.playground) {
       TPT.playground.onActivate();
     } else if (target === 'melhorias' && TPT.issues && TPT.issues.onActivate) {
       TPT.issues.onActivate();
@@ -182,11 +234,26 @@
   }
 
   /* =========================================================
-     2. TRILHA DE AULAS
+     2. HUB DE TRILHAS & TRILHA DE AULAS
      ========================================================= */
+  function getCurrentTrackMeta() {
+    const tracks = getLocalizedTracks();
+    return tracks.find((tr) => tr.id === currentTrackId) || tracks[0] || { id: 'python', title: 'Python', emoji: '🐍', mode: 'python' };
+  }
+
+  function findCardInTrackById(cardId) {
+    const lessons = getLocalizedLessons();
+    for (let i = 0; i < lessons.length; i += 1) {
+      const found = (lessons[i].cards || []).find((c) => c.id === cardId);
+      if (found) return found;
+    }
+    return null;
+  }
+
   function getCurrentLesson() {
     const lessons = getLocalizedLessons();
-    return lessons.find((l) => l.id === currentLessonId) || lessons[0];
+    const targetId = currentLessonByTrack[currentTrackId] || currentLessonId;
+    return lessons.find((l) => l.id === targetId) || lessons[0];
   }
 
   function clearNode(node) {
@@ -195,12 +262,13 @@
   }
 
   function getTrackProgressStats(track) {
-    const validIds = LESSONS.map((l) => l.id);
+    const targetTrack = track || currentTrackId || 'python';
+    const validIds = getTrackBaseLessons(targetTrack).map((l) => l.id);
     if (TPT.progress && typeof TPT.progress.getTrackStats === 'function') {
-      return TPT.progress.getTrackStats(validIds, track || 'python');
+      return TPT.progress.getTrackStats(validIds, targetTrack);
     }
     return {
-      track: track || 'python',
+      track: targetTrack,
       total: validIds.length,
       completedCount: 0,
       completedIds: [],
@@ -209,12 +277,199 @@
     };
   }
 
+  function createProgressBarEl(percent, ariaLabel, idPrefix) {
+    const trackBar = document.createElement('div');
+    trackBar.className = 'progress-track';
+    trackBar.setAttribute('role', 'progressbar');
+    trackBar.setAttribute('aria-label', ariaLabel);
+    trackBar.setAttribute('aria-valuemin', '0');
+    trackBar.setAttribute('aria-valuemax', '100');
+    trackBar.setAttribute('aria-valuenow', String(percent));
+
+    const fill = document.createElement('div');
+    if (idPrefix) fill.id = idPrefix;
+    fill.className = 'progress-fill';
+    fill.style.width = `${percent}%`;
+    trackBar.appendChild(fill);
+    return trackBar;
+  }
+
+  function renderTracksHub() {
+    const overallHost = document.getElementById('hub-overall-progress');
+    const gridHost = document.getElementById('tracks-hub-grid');
+    if (!overallHost || !gridHost) return;
+
+    clearNode(overallHost);
+    clearNode(gridHost);
+
+    const tracks = getLocalizedTracks();
+    const activeTracks = tracks.filter((tr) => tr.active);
+    let overallTotal = 0;
+    let overallDone = 0;
+    const statsByTrack = Object.create(null);
+
+    activeTracks.forEach((tr) => {
+      const st = getTrackProgressStats(tr.id);
+      statsByTrack[tr.id] = st;
+      overallTotal += st.total;
+      overallDone += st.completedCount;
+    });
+    const overallPct = overallTotal > 0 ? Math.round((overallDone / overallTotal) * 100) : 0;
+
+    // Banner de Progresso Geral (exclusivamente textContent / createElement — Zero XSS)
+    const overallCard = document.createElement('div');
+    overallCard.className = 'hub-overall-card';
+
+    const overallHead = document.createElement('div');
+    overallHead.className = 'track-progress-head';
+
+    const overallTitle = document.createElement('span');
+    overallTitle.className = 'track-progress-title';
+    overallTitle.textContent = t('hub.overallTitle');
+
+    const overallSummary = document.createElement('span');
+    overallSummary.id = 'hub-overall-summary';
+    overallSummary.className = 'track-progress-summary';
+    overallSummary.textContent = t('hub.overallSummary', {
+      done: overallDone,
+      total: overallTotal,
+      pct: overallPct,
+    });
+
+    overallHead.appendChild(overallTitle);
+    overallHead.appendChild(overallSummary);
+    overallCard.appendChild(overallHead);
+    overallCard.appendChild(
+      createProgressBarEl(overallPct, t('hub.overallBarAria'), 'hub-overall-fill')
+    );
+    overallHost.appendChild(overallCard);
+
+    // Grid de Cards de Módulos
+    const frag = document.createDocumentFragment();
+    tracks.forEach((track) => {
+      const card = document.createElement('article');
+      card.className = track.comingSoon ? 'hub-track-card is-coming-soon' : 'hub-track-card';
+      card.setAttribute('data-track-card', track.id);
+
+      const topRow = document.createElement('div');
+      topRow.className = 'flex items-center justify-between gap-2';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'text-3xl';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.textContent = track.emoji || '📘';
+
+      const badge = document.createElement('span');
+      badge.className = track.comingSoon ? 'hub-badge-soon' : 'hub-badge-level';
+      badge.textContent = track.comingSoon ? t('hub.comingSoonBadge') : (track.levelTag || '');
+
+      topRow.appendChild(iconWrap);
+      topRow.appendChild(badge);
+      card.appendChild(topRow);
+
+      const titleEl = document.createElement('h2');
+      titleEl.className = 'font-display font-extrabold text-xl sm:text-2xl text-navy mt-1';
+      titleEl.textContent = track.title || '';
+      card.appendChild(titleEl);
+
+      const descEl = document.createElement('p');
+      descEl.className = 'text-sm text-navy/75 leading-relaxed';
+      descEl.textContent = track.description || '';
+      card.appendChild(descEl);
+
+      if (track.active) {
+        const st = statsByTrack[track.id];
+        const metaRow = document.createElement('div');
+        metaRow.className = 'mt-auto pt-2 flex items-center justify-between gap-2 text-xs font-bold text-navy/60';
+
+        const countSpan = document.createElement('span');
+        countSpan.textContent = t('hub.lessonsAndHours', {
+          count: st.total,
+          hours: track.hours || st.total,
+        });
+
+        const pctSpan = document.createElement('span');
+        pctSpan.textContent = `${st.completedCount}/${st.total} (${st.percent}%)`;
+
+        metaRow.appendChild(countSpan);
+        metaRow.appendChild(pctSpan);
+        card.appendChild(metaRow);
+        card.appendChild(
+          createProgressBarEl(
+            st.percent,
+            t('hub.trackProgressBarAria', { title: track.title || track.id })
+          )
+        );
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.setAttribute('data-open-track', track.id);
+        openBtn.className = st.isComplete ? 'btn-soft w-full mt-2' : 'btn-primary w-full mt-2';
+        openBtn.textContent = st.isComplete
+          ? t('hub.reviewBtn')
+          : st.completedCount > 0
+            ? t('hub.continueBtn')
+            : t('hub.startBtn');
+        card.appendChild(openBtn);
+      } else {
+        const lockedBtn = document.createElement('button');
+        lockedBtn.type = 'button';
+        lockedBtn.disabled = true;
+        lockedBtn.className = 'btn-cert-locked w-full mt-auto';
+        lockedBtn.textContent = t('hub.comingSoonBadge');
+        card.appendChild(lockedBtn);
+      }
+
+      frag.appendChild(card);
+    });
+    gridHost.appendChild(frag);
+  }
+
+  function renderTrackDetailHeader(trackObj) {
+    const emojiEl = document.getElementById('track-detail-emoji');
+    const subEl = document.getElementById('track-detail-subtitle');
+    if (emojiEl && trackObj) emojiEl.textContent = trackObj.emoji || '📘';
+    if (!subEl) return;
+    clearNode(subEl);
+
+    if (currentTrackId === 'logic') {
+      subEl.textContent = t('lessons.logicHintSubtitle');
+    } else if (currentTrackId === 'html_css') {
+      subEl.textContent = t('lessons.webHintSubtitle');
+    } else {
+      const before = document.createElement('span');
+      before.textContent = t('lessons.pageSubtitleBefore');
+      const strong = document.createElement('strong');
+      strong.className = 'text-navy';
+      strong.textContent = t('lessons.pageSubtitleStrong');
+      const after = document.createElement('span');
+      after.textContent = t('lessons.pageSubtitleAfter');
+      subEl.appendChild(before);
+      subEl.appendChild(strong);
+      subEl.appendChild(after);
+    }
+  }
+
+  function renderAulasView() {
+    const hubEl = document.getElementById('tracks-hub-view');
+    const detailEl = document.getElementById('track-detail-view');
+    const isHub = lessonsViewMode === 'hub';
+    if (hubEl) hubEl.hidden = !isHub;
+    if (detailEl) detailEl.hidden = isHub;
+    if (isHub) {
+      renderTracksHub();
+    } else {
+      renderLessons();
+    }
+  }
+
   function renderTrackProgress() {
     const host = document.getElementById('track-progress-banner');
     if (!host) return;
     clearNode(host);
 
-    const stats = getTrackProgressStats('python');
+    const trackObj = getCurrentTrackMeta();
+    const stats = getTrackProgressStats(currentTrackId);
 
     const card = document.createElement('div');
     card.className = 'track-progress-card';
@@ -227,7 +482,7 @@
 
     const titleEl = document.createElement('span');
     titleEl.className = 'track-progress-title';
-    titleEl.textContent = t('progress.trackTitle');
+    titleEl.textContent = t('progress.trackTitle', { track: trackObj.title || currentTrackId });
 
     const summaryEl = document.createElement('span');
     summaryEl.id = 'track-progress-summary';
@@ -241,20 +496,7 @@
     head.appendChild(titleEl);
     head.appendChild(summaryEl);
 
-    const trackBar = document.createElement('div');
-    trackBar.className = 'progress-track';
-    trackBar.setAttribute('role', 'progressbar');
-    trackBar.setAttribute('aria-label', t('progress.barAria'));
-    trackBar.setAttribute('aria-valuemin', '0');
-    trackBar.setAttribute('aria-valuemax', '100');
-    trackBar.setAttribute('aria-valuenow', String(stats.percent));
-
-    const fill = document.createElement('div');
-    fill.id = 'track-progress-fill';
-    fill.className = 'progress-fill';
-    fill.style.width = `${stats.percent}%`;
-    trackBar.appendChild(fill);
-
+    const trackBar = createProgressBarEl(stats.percent, t('progress.barAria'), 'track-progress-fill');
     main.appendChild(head);
     main.appendChild(trackBar);
 
@@ -264,7 +506,7 @@
     const certBtn = document.createElement('button');
     certBtn.type = 'button';
     certBtn.id = 'open-certificate-btn';
-    certBtn.setAttribute('data-open-certificate', 'python');
+    certBtn.setAttribute('data-open-certificate', currentTrackId);
     certBtn.disabled = !stats.isComplete;
     certBtn.setAttribute('aria-disabled', stats.isComplete ? 'false' : 'true');
     certBtn.className = stats.isComplete ? 'btn-cert-unlocked' : 'btn-cert-locked';
@@ -295,9 +537,9 @@
     const isDone = Boolean(
       TPT.progress &&
         typeof TPT.progress.isLessonCompleted === 'function' &&
-        TPT.progress.isLessonCompleted(lesson.id, 'python')
+        TPT.progress.isLessonCompleted(lesson.id, currentTrackId)
     );
-    const stats = getTrackProgressStats('python');
+    const stats = getTrackProgressStats(currentTrackId);
 
     const card = document.createElement('div');
     card.className = isDone ? 'lesson-complete-card is-done' : 'lesson-complete-card';
@@ -337,7 +579,7 @@
     if (stats.isComplete) {
       const certInlineBtn = document.createElement('button');
       certInlineBtn.type = 'button';
-      certInlineBtn.setAttribute('data-open-certificate', 'python');
+      certInlineBtn.setAttribute('data-open-certificate', currentTrackId);
       certInlineBtn.className = 'btn-cert-unlocked';
       certInlineBtn.textContent = t('progress.certUnlockedBtn');
       actions.appendChild(certInlineBtn);
@@ -353,13 +595,15 @@
     if (!host) return;
     clearNode(host);
 
+    const current = getCurrentLesson();
+    const activeLessonId = current ? current.id : '';
     const frag = document.createDocumentFragment();
     getLocalizedLessons().forEach((lesson) => {
-      const active = lesson.id === currentLessonId;
+      const active = lesson.id === activeLessonId;
       const done = Boolean(
         TPT.progress &&
           typeof TPT.progress.isLessonCompleted === 'function' &&
-          TPT.progress.isLessonCompleted(lesson.id, 'python')
+          TPT.progress.isLessonCompleted(lesson.id, currentTrackId)
       );
 
       const btn = document.createElement('button');
@@ -411,7 +655,8 @@
     const host = document.getElementById('lesson-hero');
     if (!host || !lesson) return;
 
-    const testableCards = lesson.cards.filter((c) => c.code || c.playground);
+    const trackObj = getCurrentTrackMeta();
+    const testableCards = lesson.cards.filter((c) => c.code || c.playground || c.webCode);
     const doneCount = testableCards.filter((c) => completedCards.has(c.id)).length;
     const pct = testableCards.length ? Math.round((doneCount / testableCards.length) * 100) : 0;
 
@@ -435,13 +680,16 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
             <span class="inline-block text-xs font-extrabold uppercase tracking-[0.18em] text-sol">
-              ${escapeHtml(t('lessons.heroEyebrow', { n: lesson.number }))}
+              ${escapeHtml(t('lessons.heroEyebrow', { n: lesson.number, track: trackObj.title || currentTrackId }))}
             </span>
             <h2 class="font-display font-extrabold text-3xl sm:text-5xl mt-2 tracking-tight">
               ${escapeHtml(lesson.title)} <span aria-hidden="true">${lesson.emoji}</span>
             </h2>
             <p class="mt-2 text-menta font-mono text-sm sm:text-base font-semibold">${escapeHtml(lesson.subtitle)}</p>
           </div>
+          ${
+            testableCards.length > 0
+              ? `
           <div class="bg-white/10 backdrop-blur rounded-2xl p-4 sm:p-5 min-w-[240px]">
             <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-200 mb-2">
               <span>${escapeHtml(t('lessons.testedProgress'))}</span>
@@ -452,6 +700,9 @@
             </div>
             <p class="text-xs text-slate-300 mt-2">${escapeHtml(t('lessons.heroHint'))}</p>
           </div>
+          `
+              : ''
+          }
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-7">
           ${topicsHtml}
@@ -479,13 +730,81 @@
     `;
   }
 
+  function renderPlaygroundActionBtn(card, fullWidthClass) {
+    const encodedTitle = encodeURIComponent(card.title);
+    if (card.webCode) {
+      const label = card.buttonLabel || t('lessons.openInWebPlaygroundBtn');
+      return `<button type="button" class="btn-primary ${fullWidthClass || ''}" data-try-web-card="${escapeHtml(card.id)}" data-try-title="${encodedTitle}">${escapeHtml(label)}</button>`;
+    }
+    const codeForPlayground = card.playground || card.code || '';
+    if (!codeForPlayground) return '';
+    const encodedPlay = encodeURIComponent(codeForPlayground);
+    const label = card.buttonLabel || t('lessons.tryInPlaygroundBtn');
+    return `<button type="button" class="btn-primary ${fullWidthClass || ''}" data-try-code="${encodedPlay}" data-try-title="${encodedTitle}" data-card-id="${escapeHtml(card.id)}">${escapeHtml(label)}</button>`;
+  }
+
   function renderCard(card) {
     const color = COLOR_MAP[card.color] || COLOR_MAP.sol;
     const codeForPlayground = card.playground || card.code || '';
     const encodedPlay = encodeURIComponent(codeForPlayground);
     const encodedTitle = encodeURIComponent(card.title);
     const isDone = completedCards.has(card.id);
-    const btnLabel = card.buttonLabel || t('lessons.tryInPlaygroundBtn');
+
+    // Card interativo de Lógica (quiz / ordenação sem digitação de código)
+    if (card.kind === 'quiz' && card.quiz) {
+      const st = getQuizState(card.id);
+      const q = card.quiz;
+      const safeId = escapeHtml(card.id);
+      const optsHtml = (q.options || [])
+        .map((opt) => {
+          const checked = st.selectedOption === opt.id ? ' checked' : '';
+          return `
+            <label class="logic-quiz-option">
+              <input type="radio" class="sr-only" name="quiz-${safeId}" value="${escapeHtml(opt.id)}" data-quiz-option="${safeId}"${checked} />
+              <span class="logic-quiz-option-pill">${escapeHtml(opt.label)}</span>
+            </label>
+          `;
+        })
+        .join('');
+
+      let feedbackHtml = '';
+      if (st.feedback === 'empty') {
+        feedbackHtml = `<div class="logic-quiz-feedback is-info" role="status">${escapeHtml(t('lessons.quizSelectFirst'))}</div>`;
+      } else if (st.feedback === 'wrong') {
+        feedbackHtml = `<div class="logic-quiz-feedback is-wrong" role="status">${escapeHtml(t('lessons.quizWrong'))}</div>`;
+      } else if (st.feedback === 'correct') {
+        feedbackHtml = `<div class="logic-quiz-feedback is-correct" role="status"><strong>${escapeHtml(t('lessons.quizCorrect'))}</strong>${q.explanation ? `<p class="mt-1 text-sm font-medium">${escapeHtml(q.explanation)}</p>` : ''}</div>`;
+      }
+
+      return `
+        <article class="md:col-span-2 rounded-3xl bg-coral text-navy p-6 sm:p-8 shadow-lift flex flex-col gap-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge bg-white/90 text-navy">${escapeHtml(card.tag || t('lessons.challengeBadge'))}</span>
+          </div>
+          <h3 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
+            ${escapeHtml(card.title)} <span aria-hidden="true">${card.emoji || '🧩'}</span>
+          </h3>
+          <div class="logic-quiz-panel" data-logic-quiz="${safeId}">
+            <p class="font-display font-bold text-base sm:text-lg text-navy">${escapeHtml(q.question)}</p>
+            <fieldset class="logic-quiz-options">
+              <legend class="sr-only">${escapeHtml(t('lessons.quizOptionsLegend'))}</legend>
+              ${optsHtml}
+            </fieldset>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" class="btn-primary bg-navy text-white hover:bg-navy-800" data-quiz-check="${safeId}">
+                ${escapeHtml(t('lessons.quizCheckBtn'))}
+              </button>
+              ${
+                st.feedback === 'wrong' || st.feedback === 'correct'
+                  ? `<button type="button" class="btn-soft text-sm" data-quiz-retry="${safeId}">${escapeHtml(t('lessons.quizRetryBtn'))}</button>`
+                  : ''
+              }
+            </div>
+            <div aria-live="polite">${feedbackHtml}</div>
+          </div>
+        </article>
+      `;
+    }
 
     // Card de Desafio (fundo coral como no slide "Desafio 1 ⚡")
     if (card.kind === 'challenge') {
@@ -533,7 +852,7 @@
           </h3>
           <div class="grid gap-5 lg:grid-cols-2 items-start">
             <div class="flex flex-col gap-4">
-              ${card.code ? renderCodeBlock(card.code) : ''}
+              ${card.code ? renderCodeBlock(card.code, card.lang) : ''}
             </div>
             <div class="bg-white rounded-2xl p-5 shadow-soft border border-navy/5 flex flex-col gap-4">
               ${
@@ -551,10 +870,7 @@
               }
               ${renderItemsPills(card.items)}
               ${card.tip ? `<div class="tip-box"><span aria-hidden="true">💡</span><span>${escapeHtml(card.tip)}</span></div>` : ''}
-              <button type="button" class="btn-primary w-full sm:w-auto"
-                data-try-code="${encodedPlay}" data-try-title="${encodedTitle}" data-card-id="${card.id}">
-                ${escapeHtml(btnLabel)}
-              </button>
+              ${renderPlaygroundActionBtn(card, 'w-full sm:w-auto')}
             </div>
           </div>
         </article>
@@ -585,6 +901,7 @@
     }
 
     // Card padrão (código ou conceito)
+    const actionBtnHtml = renderPlaygroundActionBtn(card, 'w-full');
     return `
       <article class="rounded-3xl bg-white border border-navy/10 p-6 shadow-soft hover:shadow-lift transition flex flex-col gap-4 fade-in">
         <div class="flex items-center justify-between gap-2">
@@ -599,7 +916,7 @@
           ${card.text ? `<p class="text-navy/70 mt-1.5 text-base leading-relaxed">${escapeHtml(card.text)}</p>` : ''}
         </div>
 
-        ${card.code ? renderCodeBlock(card.code) : ''}
+        ${card.code ? renderCodeBlock(card.code, card.lang) : ''}
 
         ${
           card.output
@@ -619,18 +936,7 @@
 
         ${card.tip ? `<div class="tip-box mt-auto"><span aria-hidden="true">💡</span><span>${escapeHtml(card.tip)}</span></div>` : ''}
 
-        ${
-          codeForPlayground
-            ? `
-          <div class="pt-1 mt-auto">
-            <button type="button" class="btn-primary w-full"
-              data-try-code="${encodedPlay}" data-try-title="${encodedTitle}" data-card-id="${card.id}">
-              ${escapeHtml(btnLabel)}
-            </button>
-          </div>
-        `
-            : ''
-        }
+        ${actionBtnHtml ? `<div class="pt-1 mt-auto">${actionBtnHtml}</div>` : ''}
       </article>
     `;
   }
@@ -669,6 +975,8 @@
   }
 
   function renderLessons() {
+    const trackObj = getCurrentTrackMeta();
+    renderTrackDetailHeader(trackObj);
     const lesson = getCurrentLesson();
     if (!lesson) return;
     renderTrackProgress();
@@ -853,12 +1161,55 @@
         return;
       }
 
+      const openTrackBtn = e.target.closest('[data-open-track]');
+      if (openTrackBtn) {
+        const trackId = openTrackBtn.getAttribute('data-open-track');
+        if (trackId && getTrackBaseLessons(trackId).length > 0) {
+          currentTrackId = trackId;
+          lessonsViewMode = 'track';
+          if (!currentLessonByTrack[trackId]) {
+            currentLessonByTrack[trackId] = getTrackBaseLessons(trackId)[0].id;
+          }
+          renderAulasView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const backHubBtn = e.target.closest('[data-back-to-hub]');
+      if (backHubBtn) {
+        lessonsViewMode = 'hub';
+        renderAulasView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const tryWebBtn = e.target.closest('[data-try-web-card]');
+      if (tryWebBtn) {
+        const cardId = tryWebBtn.getAttribute('data-try-web-card');
+        const found = findCardInTrackById(cardId);
+        if (found && found.webCode) {
+          completedCards.add(cardId);
+          saveCompleted();
+          renderLessons();
+          switchTab('playground');
+          if (TPT.playground && typeof TPT.playground.openWebCode === 'function') {
+            TPT.playground.openWebCode(found.webCode.html, found.webCode.css, found.title);
+          }
+        }
+        return;
+      }
+
       const lessonBtn = e.target.closest('[data-select-lesson]');
       if (lessonBtn) {
-        currentLessonId = lessonBtn.getAttribute('data-select-lesson');
-        try {
-          localStorage.setItem(STORAGE_LESSON_KEY, currentLessonId);
-        } catch (_) {}
+        const targetId = lessonBtn.getAttribute('data-select-lesson');
+        currentLessonByTrack[currentTrackId] = targetId;
+        if (currentTrackId === 'python') {
+          currentLessonId = targetId;
+          try {
+            localStorage.setItem(STORAGE_LESSON_KEY, currentLessonId);
+          } catch (_) {}
+        }
         renderLessons();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -868,14 +1219,14 @@
       if (toggleCompleteBtn) {
         const lessonId = toggleCompleteBtn.getAttribute('data-toggle-lesson-complete');
         if (lessonId && TPT.progress && typeof TPT.progress.toggleLessonCompleted === 'function') {
-          const res = TPT.progress.toggleLessonCompleted(lessonId, 'python');
+          const res = TPT.progress.toggleLessonCompleted(lessonId, currentTrackId);
           renderLessons();
-          const stats = getTrackProgressStats('python');
+          const stats = getTrackProgressStats(currentTrackId);
           if (res.completed) {
             showToast(stats.isComplete ? t('progress.trackCompleteToast') : t('progress.markedDoneToast'));
             if (res.changed && TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
               TPT.telemetry.trackEvent('lesson_completed', {
-                track: 'python',
+                track: currentTrackId,
                 lesson_id: lessonId,
                 lang: currentLang(),
               });
@@ -887,9 +1238,37 @@
         return;
       }
 
+      const quizCheckBtn = e.target.closest('[data-quiz-check]');
+      if (quizCheckBtn) {
+        const cardId = quizCheckBtn.getAttribute('data-quiz-check');
+        const found = findCardInTrackById(cardId);
+        if (!found || !found.quiz) return;
+        const st = getQuizState(cardId);
+        if (!st.selectedOption) {
+          st.feedback = 'empty';
+        } else if (st.selectedOption === found.quiz.answer) {
+          st.feedback = 'correct';
+          showToast(t('lessons.quizCorrect'));
+        } else {
+          st.feedback = 'wrong';
+        }
+        renderLessons();
+        return;
+      }
+
+      const quizRetryBtn = e.target.closest('[data-quiz-retry]');
+      if (quizRetryBtn) {
+        const cardId = quizRetryBtn.getAttribute('data-quiz-retry');
+        const st = getQuizState(cardId);
+        st.selectedOption = null;
+        st.feedback = null;
+        renderLessons();
+        return;
+      }
+
       const openCertBtn = e.target.closest('[data-open-certificate]');
       if (openCertBtn) {
-        const track = openCertBtn.getAttribute('data-open-certificate') || 'python';
+        const track = openCertBtn.getAttribute('data-open-certificate') || currentTrackId || 'python';
         const stats = getTrackProgressStats(track);
         if (!stats.isComplete) {
           showToast(t('progress.certLockedHint'));
@@ -911,6 +1290,22 @@
       const goTabBtn = e.target.closest('[data-go-tab]');
       if (goTabBtn) {
         switchTab(goTabBtn.getAttribute('data-go-tab'));
+      }
+    });
+
+    // Seleção de alternativa nos quizzes de Lógica
+    document.addEventListener('change', (e) => {
+      const optInput = e.target.closest('input[data-quiz-option]');
+      if (!optInput) return;
+      const cardId = optInput.getAttribute('data-quiz-option');
+      if (!cardId) return;
+      const st = getQuizState(cardId);
+      st.selectedOption = optInput.value || null;
+      if (st.feedback === 'empty') {
+        st.feedback = null;
+        renderLessons();
+        const restored = document.querySelector(`input[name="quiz-${cardId}"][value="${optInput.value}"]`);
+        if (restored) restored.focus({ preventScroll: true });
       }
     });
 
@@ -936,7 +1331,7 @@
     if (TPT.i18n) {
       TPT.i18n.init();
       TPT.i18n.onChange(() => {
-        renderLessons();
+        renderAulasView();
         renderGlossary();
       });
     }
@@ -944,7 +1339,7 @@
     if (TPT.playground) TPT.playground.init();
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
-    renderLessons();
+    renderAulasView();
     renderGlossary();
     bindEvents();
 

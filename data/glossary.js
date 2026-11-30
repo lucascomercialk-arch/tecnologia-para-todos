@@ -287,4 +287,43 @@ window.TPT_GLOSSARY = [
     output: '23/11/2026',
     tr: { es: 'fecha y hora', en: 'date and time', fr: 'date et heure' },
   },
+
+  // ---------------- Lógica ----------------
+  {
+    term: 'algoritmo', emoji: '🧭', category: 'Lógica', lesson: 1,
+    simple: 'Uma sequência ordenada e finita de passos para resolver um problema ou completar uma tarefa.',
+    tr: { es: 'algoritmo', en: 'algorithm', fr: 'algorithme' },
+  },
+
+  // ---------------- HTML & CSS ----------------
+  {
+    term: 'tag HTML', emoji: '🏷️', category: 'HTML & CSS', lesson: 1,
+    simple: 'Etiqueta entre < e > usada para marcar títulos, parágrafos, imagens e links em páginas web.',
+    tr: { es: 'etiqueta HTML', en: 'HTML tag', fr: 'balise HTML' },
+  },
+  {
+    term: 'atributo', emoji: '🔗', category: 'HTML & CSS', lesson: 2,
+    simple: 'Informação extra escrita dentro da tag HTML, como src="..." em imagens ou href="..." em links.',
+    tr: { es: 'atributo', en: 'attribute', fr: 'attribut' },
+  },
+  {
+    term: 'seletor CSS', emoji: '🎯', category: 'HTML & CSS', lesson: 4,
+    simple: 'O alvo escolhido no CSS para aplicar estilos visuais, como uma tag (h1) ou classe (.cartao).',
+    tr: { es: 'selector CSS', en: 'CSS selector', fr: 'sélecteur CSS' },
+  },
+  {
+    term: 'Box Model', emoji: '📦', category: 'HTML & CSS', lesson: 5,
+    simple: 'Modelo de caixas do CSS que controla o espaço interno (padding), borda (border) e espaço externo (margin).',
+    tr: { es: 'Modelo de Caja', en: 'Box Model', fr: 'Modèle de boîte' },
+  },
+  {
+    term: 'Flexbox', emoji: '🧲', category: 'HTML & CSS', lesson: 6,
+    simple: 'Modo de layout com display: flex que alinha cards e botões lado a lado com espaçamento uniforme.',
+    tr: { es: 'Flexbox', en: 'Flexbox', fr: 'Flexbox' },
+  },
+  {
+    term: 'responsividade', emoji: '📱', category: 'HTML & CSS', lesson: 8,
+    simple: 'Capacidade de a página se adaptar bem a telas de celular, tablet e computador sem quebrar o layout.',
+    tr: { es: 'diseño responsivo', en: 'responsiveness', fr: 'design réactif' },
+  },
 ];
