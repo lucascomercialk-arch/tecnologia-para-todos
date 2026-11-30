@@ -270,6 +270,13 @@
           'HTML & CSS': 'HTML & CSS',
         },
       },
+      inlineGlossary: {
+        termAria: 'Ver definição de {term} no Glossário',
+        closeAria: 'Fechar explicação do glossário',
+        exampleLabel: 'Exemplo',
+        escHint: 'ESC ou clique fora para fechar',
+        openInGlossaryBtn: 'Ver no Glossário →',
+      },
       playground: {
         title: 'Playground',
         modeSwitcherAria: 'Modo do Playground',
@@ -821,6 +828,13 @@
           'HTML & CSS': 'HTML & CSS',
         },
       },
+      inlineGlossary: {
+        termAria: 'Ver definición de {term} en el Glosario',
+        closeAria: 'Cerrar explicación del glosario',
+        exampleLabel: 'Ejemplo',
+        escHint: 'ESC o clic fuera para cerrar',
+        openInGlossaryBtn: 'Ver en el Glosario →',
+      },
       playground: {
         title: 'Playground',
         modeSwitcherAria: 'Modo del Playground',
@@ -1371,6 +1385,13 @@
           Lógica: 'Logic',
           'HTML & CSS': 'HTML & CSS',
         },
+      },
+      inlineGlossary: {
+        termAria: 'View definition of {term} in the Glossary',
+        closeAria: 'Close glossary explanation',
+        exampleLabel: 'Example',
+        escHint: 'ESC or click outside to close',
+        openInGlossaryBtn: 'View in Glossary →',
       },
       playground: {
         title: 'Playground',

@@ -218,6 +218,10 @@
     const target = VALID_TABS.includes(tab) ? tab : 'inicio';
     currentTab = target;
 
+    if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+      TPT.inlineGlossary.closePopover({ restoreFocus: false });
+    }
+
     document.querySelectorAll('[role="tab"][data-tab]').forEach((btn) => {
       const active = btn.getAttribute('data-tab') === target;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -1230,6 +1234,13 @@
     const cardsHost = document.getElementById('lesson-cards');
     if (cardsHost) {
       cardsHost.innerHTML = lesson.cards.map(renderCard).join('');
+      if (TPT.inlineGlossary && typeof TPT.inlineGlossary.enhanceLessonCards === 'function') {
+        TPT.inlineGlossary.enhanceLessonCards(cardsHost, {
+          lang: currentLang(),
+          glossary: getLocalizedGlossary(),
+          t,
+        });
+      }
     }
     renderLessonCompleteBar(lesson);
     renderLessonNav(lesson);
@@ -1473,6 +1484,9 @@
 
       const openTrackBtn = e.target.closest('[data-open-track]');
       if (openTrackBtn) {
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+          TPT.inlineGlossary.closePopover({ restoreFocus: false });
+        }
         const trackId = openTrackBtn.getAttribute('data-open-track');
         if (trackId && getTrackBaseLessons(trackId).length > 0) {
           currentTrackId = trackId;
@@ -1488,6 +1502,9 @@
 
       const backHubBtn = e.target.closest('[data-back-to-hub]');
       if (backHubBtn) {
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+          TPT.inlineGlossary.closePopover({ restoreFocus: false });
+        }
         lessonsViewMode = 'hub';
         renderAulasView();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1512,6 +1529,9 @@
 
       const lessonBtn = e.target.closest('[data-select-lesson]');
       if (lessonBtn) {
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.closePopover === 'function') {
+          TPT.inlineGlossary.closePopover({ restoreFocus: false });
+        }
         const targetId = lessonBtn.getAttribute('data-select-lesson');
         currentLessonByTrack[currentTrackId] = targetId;
         if (currentTrackId === 'python') {
@@ -1752,12 +1772,31 @@
       TPT.i18n.onChange(() => {
         renderAulasView();
         renderGlossary();
+        if (TPT.inlineGlossary && typeof TPT.inlineGlossary.refreshIfOpen === 'function') {
+          TPT.inlineGlossary.refreshIfOpen();
+        }
       });
     }
     if (TPT.theme) TPT.theme.init();
     if (TPT.playground) TPT.playground.init();
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
+    if (TPT.inlineGlossary && typeof TPT.inlineGlossary.init === 'function') {
+      TPT.inlineGlossary.init({
+        getLang: currentLang,
+        getLocalizedGlossary,
+        t,
+        onOpenInGlossary(termLabel) {
+          currentGlossaryTrack = 'all';
+          currentGlossaryCat = 'all';
+          const searchEl = document.getElementById('glossary-search');
+          glossaryQuery = termLabel || '';
+          if (searchEl) searchEl.value = glossaryQuery;
+          switchTab('glossario');
+          renderGlossary();
+        },
+      });
+    }
     renderAulasView();
     const applyRouteFromLocation = bindEvents();
     applyRouteFromLocation(true);
