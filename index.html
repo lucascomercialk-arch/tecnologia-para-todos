@@ -392,6 +392,7 @@
                  class="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border border-navy/10 shadow-soft text-base font-medium placeholder:text-navy/40 focus:outline-none focus:ring-4 focus:ring-sol/40 focus:border-sol" />
         </label>
       </div>
+      <div id="glossary-track-filters" class="glossary-track-bar flex flex-wrap gap-2 mb-3" role="group" data-i18n-aria-label="glossary.trackFilterAria" aria-label="Filtrar por matéria"></div>
       <div id="glossary-filters" class="flex flex-wrap gap-2 mb-6" role="group" data-i18n-aria-label="glossary.filterAria" aria-label="Filtrar por categoria"></div>
       <p id="glossary-count" class="text-sm font-semibold text-navy/50 mb-4" aria-live="polite"></p>
       <div id="glossary-grid" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
@@ -399,6 +400,10 @@
         <div class="text-5xl mb-3" aria-hidden="true">🤔</div>
         <p class="font-display font-bold text-xl" data-i18n="glossary.emptyTitle">Nenhuma palavra encontrada</p>
         <p class="text-navy/60 mt-1" data-i18n="glossary.emptySubtitle">Tente outra palavra, como “lista” ou “repetir”.</p>
+        <div id="glossary-cross-fallback" class="mt-5 max-w-md mx-auto" hidden>
+          <p id="glossary-cross-msg" class="text-navy/75 font-semibold mb-3"></p>
+          <button type="button" id="glossary-cross-btn" data-glossary-reset-track="1" class="btn-primary"></button>
+        </div>
       </div>
     </section>
 
@@ -716,6 +721,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/highlight.js"></script>
+  <script src="js/glossary-filter.js"></script>
   <script src="js/tasks-api.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/telemetry.js"></script>

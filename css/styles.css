@@ -488,6 +488,33 @@ body { -webkit-tap-highlight-color: transparent; }
   cursor: not-allowed;
 }
 
+/* ---------- Glossário Inteligente (Chips por Matéria & Badges) ---------- */
+.glossary-track-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
+}
+.glossary-track-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .5rem .9rem; border-radius: 999px;
+  font-weight: 800; font-size: .84rem; white-space: nowrap;
+  background: #fff; color: rgba(19,27,58,.78);
+  border: 1.5px solid rgba(19,27,58,.12);
+  box-shadow: 0 1px 2px rgba(19,27,58,.04);
+  transition: background .15s, color .15s, border-color .15s, transform .12s;
+}
+.glossary-track-chip:hover { background: #F4F1EA; border-color: rgba(19,27,58,.28); }
+.glossary-track-chip[aria-pressed="true"] {
+  background: var(--navy); color: #fff; border-color: var(--navy);
+  box-shadow: 0 6px 14px -8px rgba(19,27,58,.55);
+}
+.glossary-track-chip:focus-visible { outline: 3px solid #FACC15; outline-offset: 2px; }
+.glossary-track-badge {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: .2rem .55rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 700;
+  background: var(--creme); color: rgba(19,27,58,.75);
+  border: 1px solid rgba(19,27,58,.1);
+}
+
 /* ---------- Hub de Trilhas & Quizzes de Lógica & Modo Web ---------- */
 .hub-overall-card {
   background: #fff; border: 1px solid rgba(19,27,58,.1); border-radius: 1.5rem;
@@ -583,7 +610,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .logic-quiz-feedback.is-info { background: rgba(147,197,253,.28); color: #1E3A8A; border: 1px solid rgba(59,130,246,.35); }
 .logic-quiz-feedback.is-wrong { background: rgba(255,107,87,.16); color: #7F1D1D; border: 1px solid rgba(220,38,38,.35); }
 .logic-quiz-feedback.is-correct { background: #ECFDF7; color: #065F46; border: 1px solid rgba(16,185,129,.45); }
-
 /* ---------- Modal de Certificado ---------- */
 .cert-modal {
   position: fixed; inset: 0; z-index: 55;
@@ -905,6 +931,18 @@ html[data-theme="dark"] .btn-cert-locked {
   background-color: #192344;
   color: #64748B;
   border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .glossary-track-chip {
+  background-color: #121A33; color: #CBD5E1; border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .glossary-track-chip:hover {
+  background-color: #1E2A52; color: #fff;
+}
+html[data-theme="dark"] .glossary-track-chip[aria-pressed="true"] {
+  background-color: #FACC15; color: #0A0F24; border-color: #FACC15;
+}
+html[data-theme="dark"] .glossary-track-badge {
+  background-color: #192344; color: #CBD5E1; border-color: rgba(148, 163, 184, .2);
 }
 html[data-theme="dark"] .hub-overall-card,
 html[data-theme="dark"] .hub-track-card {

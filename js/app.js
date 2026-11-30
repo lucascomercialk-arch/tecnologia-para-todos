@@ -18,10 +18,12 @@
   let lessonsViewMode = 'hub';
   let currentTrackId = 'python';
   let currentLessonId = localStorage.getItem(STORAGE_LESSON_KEY) || (LESSONS[0] && LESSONS[0].id) || 'aula-1';
+  let currentGlossaryTrack = 'all';
   const currentLessonByTrack = { python: currentLessonId };
   const quizUiState = Object.create(null);
   let currentGlossaryCat = 'all';
   let glossaryQuery = '';
+  let glossarySearchTimer = null;
   let completedCards = new Set();
   const challengeUiState = Object.create(null);
 
@@ -38,6 +40,14 @@
     }
     return quizUiState[cardId];
   }
+
+  const TRACK_LABEL_KEYS = {
+    all: 'glossary.tracks.all',
+    logic: 'glossary.tracks.logic',
+    python: 'glossary.tracks.python',
+    html_css: 'glossary.tracks.html_css',
+    general: 'glossary.tracks.general',
+  };
 
   function t(key, vars) {
     return TPT.i18n && typeof TPT.i18n.t === 'function' ? TPT.i18n.t(key, vars) : key;
@@ -218,11 +228,17 @@
     });
 
     if (!options.skipHash) {
-      history.replaceState(null, '', `#${target}`);
+      const nextHash =
+        target === 'glossario' && currentGlossaryTrack !== 'all'
+          ? `#glossario?track=${encodeURIComponent(currentGlossaryTrack)}`
+          : `#${target}`;
+      history.replaceState(null, '', nextHash);
     }
 
     if (target === 'aulas') {
       renderAulasView();
+    } else if (target === 'glossario') {
+      renderGlossary();
     } else if (target === 'playground' && TPT.playground) {
       TPT.playground.onActivate();
     } else if (target === 'melhorias' && TPT.issues && TPT.issues.onActivate) {
@@ -1188,7 +1204,7 @@
         }
       </div>
       <div class="flex flex-wrap gap-3">
-        <button type="button" data-go-tab="glossario" class="btn-soft">${escapeHtml(t('lessons.viewGlossaryBtn'))}</button>
+        <button type="button" data-go-tab="glossario" data-go-glossary-track="${escapeHtml(currentTrackId)}" class="btn-soft">${escapeHtml(t('lessons.viewGlossaryBtn'))}</button>
         ${
           next
             ? `<button type="button" data-select-lesson="${next.id}" class="btn-primary">
@@ -1222,11 +1238,42 @@
   /* =========================================================
      3. GLOSSÁRIO DE PALAVRAS
      ========================================================= */
-  function normalize(str) {
-    return String(str || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
+  function getTrackLabel(trackKey) {
+    const key = TRACK_LABEL_KEYS[trackKey] || TRACK_LABEL_KEYS.general;
+    const translated = t(key);
+    return translated && translated !== key ? translated : trackKey;
+  }
+
+  function syncGlossaryHash() {
+    if (currentTab !== 'glossario') return;
+    const nextHash =
+      currentGlossaryTrack !== 'all'
+        ? `#glossario?track=${encodeURIComponent(currentGlossaryTrack)}`
+        : '#glossario';
+    history.replaceState(null, '', nextHash);
+  }
+
+  function renderGlossaryTrackFilters(localizedGlossary) {
+    const host = document.getElementById('glossary-track-filters');
+    if (!host) return;
+    clearNode(host);
+
+    const gf = TPT.glossaryFilter;
+    const order = gf ? gf.TRACK_ORDER : ['all', 'logic', 'python', 'html_css', 'general'];
+    const counts = gf ? gf.countTermsByTrack(localizedGlossary) : { all: localizedGlossary.length };
+
+    const frag = document.createDocumentFragment();
+    order.forEach((trackKey) => {
+      const active = trackKey === currentGlossaryTrack;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-glossary-track', trackKey);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.className = 'glossary-track-chip';
+      btn.textContent = `${getTrackLabel(trackKey)} (${counts[trackKey] || 0})`;
+      frag.appendChild(btn);
+    });
+    host.appendChild(frag);
   }
 
   function getCategories() {
@@ -1249,7 +1296,7 @@
       .map((cat) => {
         const active = cat === currentGlossaryCat;
         return `
-          <button type="button" data-glossary-cat="${escapeHtml(cat)}"
+          <button type="button" data-glossary-cat="${escapeHtml(cat)}" aria-pressed="${active ? 'true' : 'false'}"
             class="px-4 py-2 rounded-xl font-bold text-sm transition border ${
               active
                 ? 'bg-navy text-white border-navy shadow-soft'
@@ -1263,32 +1310,42 @@
   }
 
   function renderGlossary() {
+    const localizedGlossary = getLocalizedGlossary();
+    renderGlossaryTrackFilters(localizedGlossary);
     renderGlossaryFilters();
+
     const grid = document.getElementById('glossary-grid');
     const empty = document.getElementById('glossary-empty');
+    const crossFallback = document.getElementById('glossary-cross-fallback');
+    const crossMsg = document.getElementById('glossary-cross-msg');
+    const crossBtn = document.getElementById('glossary-cross-btn');
     const count = document.getElementById('glossary-count');
     if (!grid) return;
 
-    const localizedGlossary = getLocalizedGlossary();
-    const q = normalize(glossaryQuery);
-    const filtered = localizedGlossary.filter((item) => {
-      if (currentGlossaryCat !== 'all' && item.category !== currentGlossaryCat) return false;
-      if (!q) return true;
-      const haystack = normalize(
-        [
+    const gf = TPT.glossaryFilter;
+    const filterResult = gf.filterGlossary(localizedGlossary, {
+      track: currentGlossaryTrack,
+      category: currentGlossaryCat,
+      query: glossaryQuery,
+      getHaystack: (item) => {
+        const tracks = gf.normalizeItemTracks(item).map(getTrackLabel).join(' ');
+        return [
           item.term,
           item.displayTerm,
           item.category,
           getCategoryLabel(item.category),
+          tracks,
           item.simple,
           item.example,
           item.tr && item.tr.es,
           item.tr && item.tr.en,
           item.tr && item.tr.fr,
-        ].join(' ')
-      );
-      return haystack.includes(q);
+        ]
+          .filter(Boolean)
+          .join(' ');
+      },
     });
+    const filtered = filterResult.items;
 
     if (count) {
       count.textContent =
@@ -1300,18 +1357,43 @@
     if (!filtered.length) {
       grid.innerHTML = '';
       if (empty) empty.classList.remove('hidden');
+      if (crossFallback) {
+        if (filterResult.crossTrackCount > 0) {
+          crossFallback.hidden = false;
+          if (crossMsg) {
+            crossMsg.textContent = t('glossary.crossTrackMessage', {
+              track: getTrackLabel(currentGlossaryTrack),
+            });
+          }
+          if (crossBtn) {
+            crossBtn.textContent = t('glossary.crossTrackAction', {
+              count: filterResult.crossTrackCount,
+            });
+          }
+        } else {
+          crossFallback.hidden = true;
+        }
+      }
       return;
     }
     if (empty) empty.classList.add('hidden');
+    if (crossFallback) crossFallback.hidden = true;
 
     grid.innerHTML = filtered
       .map((item) => {
         const encoded = item.example ? encodeURIComponent(item.example) : '';
         const encodedTitle = encodeURIComponent(item.displayTerm || item.term);
+        const trackBadges = gf
+          .normalizeItemTracks(item)
+          .map((tk) => `<span class="glossary-track-badge">${escapeHtml(getTrackLabel(tk))}</span>`)
+          .join('');
         return `
           <article class="rounded-3xl bg-white border border-navy/10 p-6 shadow-soft flex flex-col gap-3.5 fade-in">
-            <div class="flex items-center justify-between gap-2">
-              <span class="badge bg-ceu-soft text-sky-950">${escapeHtml(getCategoryLabel(item.category))}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="badge bg-ceu-soft text-sky-950">${escapeHtml(getCategoryLabel(item.category))}</span>
+                ${trackBadges}
+              </div>
               <span class="text-xs font-bold text-navy/45">${escapeHtml(t('glossary.lessonTag', { n: item.lesson || 1 }))}</span>
             </div>
             <h3 class="font-mono font-extrabold text-xl text-navy flex items-center gap-2">
@@ -1508,6 +1590,25 @@
         return;
       }
 
+      const trackBtn = e.target.closest('[data-glossary-track]');
+      if (trackBtn) {
+        const gf = TPT.glossaryFilter;
+        const raw = trackBtn.getAttribute('data-glossary-track') || 'all';
+        currentGlossaryTrack = gf ? gf.parseTrackParam(raw) : 'all';
+        syncGlossaryHash();
+        renderGlossary();
+        return;
+      }
+
+      const resetTrackBtn = e.target.closest('[data-glossary-reset-track]');
+      if (resetTrackBtn) {
+        currentGlossaryTrack = 'all';
+        currentGlossaryCat = 'all';
+        syncGlossaryHash();
+        renderGlossary();
+        return;
+      }
+
       const catBtn = e.target.closest('[data-glossary-cat]');
       if (catBtn) {
         currentGlossaryCat = catBtn.getAttribute('data-glossary-cat') || 'all';
@@ -1517,6 +1618,10 @@
 
       const goTabBtn = e.target.closest('[data-go-tab]');
       if (goTabBtn) {
+        const presetTrack = goTabBtn.getAttribute('data-go-glossary-track');
+        if (presetTrack && TPT.glossaryFilter) {
+          currentGlossaryTrack = TPT.glossaryFilter.parseTrackParam(presetTrack);
+        }
         switchTab(goTabBtn.getAttribute('data-go-tab'));
         return;
       }
@@ -1601,22 +1706,44 @@
       }
     });
 
-    // Busca no glossário
+    // Busca no glossário com debounce leve de 120ms
     const searchInput = document.getElementById('glossary-search');
     if (searchInput) {
-      searchInput.addEventListener('input', () => {
+      const applySearch = (immediate) => {
         glossaryQuery = searchInput.value || '';
-        renderGlossary();
-      });
+        if (glossarySearchTimer) clearTimeout(glossarySearchTimer);
+        if (immediate) {
+          glossarySearchTimer = null;
+          renderGlossary();
+          return;
+        }
+        glossarySearchTimer = setTimeout(() => {
+          glossarySearchTimer = null;
+          renderGlossary();
+        }, 120);
+      };
+      searchInput.addEventListener('input', () => applySearch(false));
+      searchInput.addEventListener('search', () => applySearch(true));
     }
 
-    // Hash da URL (#inicio, #aulas, #glossario, #playground, #melhorias)
-    window.addEventListener('hashchange', () => {
-      const hash = (location.hash || '').replace('#', '');
-      if (VALID_TABS.includes(hash) && hash !== currentTab) {
-        switchTab(hash, { skipHash: true });
+    // Hash da URL (#inicio, #aulas, #glossario?track=..., #playground, #melhorias)
+    function applyRouteFromLocation(skipHash) {
+      const gf = TPT.glossaryFilter;
+      const tab = gf ? gf.parseHashTab(location.hash) : (location.hash || '').replace('#', '');
+      const targetTab = VALID_TABS.includes(tab) ? tab : 'inicio';
+      if (gf && (targetTab === 'glossario' || !tab)) {
+        const urlTrack = gf.extractTrackFromLocation(location.hash, location.search);
+        if (urlTrack !== 'all' || targetTab === 'glossario') {
+          currentGlossaryTrack = urlTrack;
+        }
       }
+      switchTab(targetTab, { skipHash: Boolean(skipHash), keepScroll: Boolean(skipHash) });
+    }
+
+    window.addEventListener('hashchange', () => {
+      applyRouteFromLocation(true);
     });
+    return applyRouteFromLocation;
   }
 
   function init() {
@@ -1632,14 +1759,9 @@
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
     renderAulasView();
+    const applyRouteFromLocation = bindEvents();
+    applyRouteFromLocation(true);
     renderGlossary();
-    bindEvents();
-
-    const initialHash = (location.hash || '').replace('#', '');
-    switchTab(VALID_TABS.includes(initialHash) ? initialHash : 'inicio', {
-      skipHash: true,
-      keepScroll: true,
-    });
   }
 
   if (document.readyState === 'loading') {
