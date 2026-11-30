@@ -14,6 +14,7 @@ test.describe('Mini-desafios com dicas graduais e retomada de progresso', () => 
 
     await page.goto('/#aulas');
     await expect(page.locator('#view-aulas')).toBeVisible();
+    await page.click('[data-open-track="python"]');
 
     // Aviso claro de progresso local e contador inicial de mini-desafios
     await expect(page.locator('#track-storage-note')).toBeVisible();
@@ -64,6 +65,7 @@ test.describe('Mini-desafios com dicas graduais e retomada de progresso', () => 
     await expect(page.locator('#track-challenges-summary')).toContainText('1 de 3 mini-desafios concluídos');
 
     await page.reload();
+    await page.click('[data-open-track="python"]');
     await expect(page.locator('#track-challenges-summary')).toContainText('1 de 3 mini-desafios concluídos');
     await expect(page.locator('[data-mini-challenge="a1-desafio-1"]')).toContainText('Desafio concluído');
 

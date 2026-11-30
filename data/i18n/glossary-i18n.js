@@ -178,6 +178,38 @@
         simple:
           'Biblioteca para trabajar con fechas y horas actuales en el programa.',
       },
+      algoritmo: {
+        simple:
+          'Una secuencia ordenada y finita de pasos claros para resolver un problema o completar una tarea.',
+      },
+      'tag HTML': {
+        termLabel: 'etiqueta HTML',
+        simple:
+          'Etiqueta entre < y > usada para definir títulos, párrafos, imágenes y enlaces en páginas web.',
+      },
+      atributo: {
+        simple:
+          'Dato adicional dentro de una etiqueta HTML, como src="..." en imágenes o href="..." en enlaces.',
+      },
+      'seletor CSS': {
+        termLabel: 'selector CSS',
+        simple:
+          'El elemento elegido en CSS para aplicar estilos visuales, como una etiqueta (h1) o clase (.cartao).',
+      },
+      'Box Model': {
+        termLabel: 'Modelo de Caja (Box Model)',
+        simple:
+          'Modelo de cajas de CSS que organiza el espacio interior (padding), borde (border) y espacio exterior (margin).',
+      },
+      Flexbox: {
+        simple:
+          'Sistema de diseño con display: flex que alinea tarjetas y botones lado a lado con espaciado uniforme.',
+      },
+      responsividade: {
+        termLabel: 'diseño responsivo',
+        simple:
+          'Capacidad de una página web para adaptarse a celulares, tabletas y computadoras sin romper el diseño.',
+      },
     },
 
     en: {
@@ -348,6 +380,39 @@
       datetime: {
         simple:
           'Library for working with current dates and clock times in your program.',
+      },
+      algoritmo: {
+        termLabel: 'algorithm',
+        simple:
+          'An ordered, finite sequence of clear steps used to solve a problem or complete a task.',
+      },
+      'tag HTML': {
+        termLabel: 'HTML tag',
+        simple:
+          'A markup label wrapped in < and > used to define headings, paragraphs, images, and links on web pages.',
+      },
+      atributo: {
+        termLabel: 'attribute',
+        simple:
+          'Extra configuration inside an HTML opening tag, such as src="..." on images or href="..." on links.',
+      },
+      'seletor CSS': {
+        termLabel: 'CSS selector',
+        simple:
+          'The target pattern in CSS where visual rules apply, such as a tag name (h1) or class (.cartao).',
+      },
+      'Box Model': {
+        simple:
+          'CSS layout model controlling inner space (padding), border stroke (border), and outer spacing (margin).',
+      },
+      Flexbox: {
+        simple:
+          'CSS layout mode using display: flex to align cards and buttons neatly side by side with consistent gaps.',
+      },
+      responsividade: {
+        termLabel: 'responsiveness',
+        simple:
+          'A web page’s ability to adapt cleanly to phones, tablets, and desktops without breaking layout.',
       },
     },
   };

@@ -260,11 +260,22 @@ async function main() {
     [
       'data/i18n/ui.js',
       'data/lessons.js',
+      'data/tracks.js',
       'data/i18n/lessons-i18n.js',
+      'data/i18n/tracks-i18n.js',
       'data/glossary.js',
       'data/i18n/glossary-i18n.js',
     ],
-    ['TPT_TRANSLATIONS', 'TPT_LESSONS', 'TPT_LESSONS_I18N', 'TPT_GLOSSARY', 'TPT_GLOSSARY_I18N']
+    [
+      'TPT_TRANSLATIONS',
+      'TPT_LESSONS',
+      'TPT_TRACKS',
+      'TPT_EXTRA_LESSONS',
+      'TPT_LESSONS_I18N',
+      'TPT_TRACKS_I18N',
+      'TPT_GLOSSARY',
+      'TPT_GLOSSARY_I18N',
+    ]
   );
 
   const flatDicts = {};
@@ -521,6 +532,77 @@ async function main() {
       }
     }
     assert.deepEqual(missingFields, [], `Missing lesson fields:\n${missingFields.join('\n')}`);
+
+    // Validate TPT_TRACKS and TPT_EXTRA_LESSONS (logic, html_css) against TPT_TRACKS_I18N
+    const tracks = loaded.TPT_TRACKS;
+    const extraLessons = loaded.TPT_EXTRA_LESSONS;
+    const tracksI18n = loaded.TPT_TRACKS_I18N;
+    assert.ok(Array.isArray(tracks) && tracks.length >= 5, 'Expected tracks catalog');
+
+    const extraMissing = [];
+    for (const lang of ['es', 'en']) {
+      const bundle = tracksI18n[lang];
+      assert.ok(bundle && bundle.tracks && bundle.lessons && bundle.cards, `Missing ${lang} tracks bundle`);
+
+      for (const track of tracks) {
+        const trTrack = bundle.tracks[track.id];
+        assert.ok(trTrack, `Missing track ${track.id} in ${lang}`);
+        if (!trTrack.title) extraMissing.push(`${lang}:track.${track.id}.title`);
+        if (!trTrack.levelTag) extraMissing.push(`${lang}:track.${track.id}.levelTag`);
+        if (!trTrack.description) extraMissing.push(`${lang}:track.${track.id}.description`);
+      }
+
+      for (const trackId of Object.keys(extraLessons)) {
+        for (const lesson of extraLessons[trackId]) {
+          const trLesson = bundle.lessons[lesson.id];
+          assert.ok(trLesson, `Missing extra lesson ${lesson.id} in ${lang}`);
+          if (!trLesson.title) extraMissing.push(`${lang}:${lesson.id}.title`);
+          if (lesson.subtitle && !trLesson.subtitle) extraMissing.push(`${lang}:${lesson.id}.subtitle`);
+          if (Array.isArray(lesson.topics)) {
+            assert.equal(trLesson.topics && trLesson.topics.length, lesson.topics.length);
+            lesson.topics.forEach((tp, idx) => {
+              const trTp = trLesson.topics[idx] || {};
+              if (tp.name && !trTp.name) extraMissing.push(`${lang}:${lesson.id}.topics[${idx}].name`);
+              if (tp.desc && !trTp.desc) extraMissing.push(`${lang}:${lesson.id}.topics[${idx}].desc`);
+            });
+          }
+          for (const card of lesson.cards) {
+            const trCard = bundle.cards[card.id];
+            assert.ok(trCard, `Missing extra card ${card.id} in ${lang}`);
+            for (const field of ['tag', 'title', 'text', 'tip', 'buttonLabel']) {
+              if (card[field] && (!trCard[field] || !String(trCard[field]).trim())) {
+                extraMissing.push(`${lang}:${card.id}.${field}`);
+              }
+            }
+            if (Array.isArray(card.items)) {
+              assert.equal(trCard.items && trCard.items.length, card.items.length, `Item count mismatch on ${card.id}`);
+              card.items.forEach((it, idx) => {
+                const trIt = trCard.items[idx] || {};
+                if (it.label && (!trIt.label || !String(trIt.label).trim())) {
+                  extraMissing.push(`${lang}:${card.id}.items[${idx}].label`);
+                }
+                if (it.text && (!trIt.text || !String(trIt.text).trim())) {
+                  extraMissing.push(`${lang}:${card.id}.items[${idx}].text`);
+                }
+              });
+            }
+            if (card.quiz) {
+              assert.ok(trCard.quiz, `Missing quiz translation on ${card.id} in ${lang}`);
+              if (!trCard.quiz.question) extraMissing.push(`${lang}:${card.id}.quiz.question`);
+              if (!trCard.quiz.explanation) extraMissing.push(`${lang}:${card.id}.quiz.explanation`);
+              assert.equal(trCard.quiz.options && trCard.quiz.options.length, card.quiz.options.length);
+              card.quiz.options.forEach((opt, idx) => {
+                const trOpt = trCard.quiz.options[idx] || {};
+                if (trOpt.id !== opt.id || !trOpt.label) {
+                  extraMissing.push(`${lang}:${card.id}.quiz.options[${idx}]`);
+                }
+              });
+            }
+          }
+        }
+      }
+    }
+    assert.deepEqual(extraMissing, [], `Missing extra track fields:\n${extraMissing.join('\n')}`);
   });
 
   await runTest('8. TPT_GLOSSARY_I18N covers every term and category in pt, es, en', () => {
