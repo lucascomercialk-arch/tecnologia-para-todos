@@ -1,12 +1,17 @@
+import { webcrypto } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { createBrowserContext } from './vm-env.js';
+import { createBrowserContext, createStorage } from './vm-env.js';
 
-function createTasksEnv(fetchImpl) {
+function createTasksEnv(fetchImpl, options = {}) {
+  const sessionStorage = options.sessionStorage === undefined ? createStorage() : options.sessionStorage;
+  const cryptoImpl = options.crypto === undefined ? webcrypto : options.crypto;
   const { windowObj, localStorage } = createBrowserContext(
     ['data/i18n/ui.js', 'js/i18n.js', 'js/tasks-api.js'],
     {
       location: { hostname: 'localhost', protocol: 'http:' },
       fetch: fetchImpl,
+      sessionStorage,
+      crypto: cryptoImpl,
     }
   );
   windowObj.TPT.i18n.init();
@@ -15,12 +20,16 @@ function createTasksEnv(fetchImpl) {
     i18n: windowObj.TPT.i18n,
     translations: windowObj.TPT_TRANSLATIONS,
     localStorage,
+    sessionStorage,
   };
 }
 
 describe('TPT.tasksApi', () => {
-  it('gerencia identidade do navegador, posse de tasks e permissões admin', () => {
-    const { api, localStorage } = createTasksEnv(async () => ({ ok: true, json: async () => [] }));
+  it('gerencia identidade do navegador, posse de tasks e mantém ADMIN_KEY fora do localStorage', () => {
+    const { api, localStorage, sessionStorage } = createTasksEnv(async () => ({
+      ok: true,
+      json: async () => [],
+    }));
     const cid1 = api.getClientId();
     const cid2 = api.getClientId();
     expect(cid1).toMatch(/^[0-9a-f-]{36}$/i);
@@ -30,14 +39,26 @@ describe('TPT.tasksApi', () => {
     expect(api.canManageTask({ id: 'task-1' })).toBe(false);
     expect(api.canManageTask({ id: 'task-1', pendingSync: true })).toBe(false);
 
+    // Simula chave legada gravada no localStorage que deve ser removida no setAdminKey/clearAdminKey
+    localStorage.setItem('tpt_admin_key', 'legacy-leaked-key');
     expect(api.setAdminKey('  admin-secret  ')).toBe(true);
     expect(api.isAdminActive()).toBe(true);
+    expect(localStorage.getItem('tpt_admin_key')).toBeNull();
+    expect(sessionStorage.getItem('tpt_admin_key')).toBe('admin-secret');
     expect(api.canManageTask({ id: 'task-other' })).toBe(true);
     expect(api.canManageTask({ id: 'pending-1', pendingSync: true })).toBe(false);
 
     api.clearAdminKey();
     expect(api.isAdminActive()).toBe(false);
+    expect(sessionStorage.getItem('tpt_admin_key')).toBeNull();
+    expect(localStorage.getItem('tpt_admin_key')).toBeNull();
     expect(api.canManageTask({ id: 'task-other' })).toBe(false);
+
+    // Sem Web Crypto disponível, getClientId recusa gerar UUID previsível com Math.random
+    const noCryptoEnv = createTasksEnv(async () => ({ ok: true, json: async () => [] }), {
+      crypto: null,
+    });
+    expect(() => noCryptoEnv.api.getClientId()).toThrow(/Web Crypto/);
   });
 
   it('fetchTasks armazena em cache quando online e usa cache filtrado em HTTP 500 ou erro de rede', async () => {

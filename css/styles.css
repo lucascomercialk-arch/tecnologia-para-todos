@@ -16,6 +16,12 @@
 html { scroll-behavior: smooth; }
 body { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
+#lesson-cards > article,
+#lesson-cards .grid > *,
+#tracks-hub-grid > article,
+#glossary-grid > article {
+  min-width: 0;
+}
 
 ::selection { background: #FFE58A; color: var(--navy); }
 

@@ -41,22 +41,19 @@
   }
 
   function generateUuid() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
+    const cryptoObj = (root && root.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
+    if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+      return cryptoObj.randomUUID();
     }
-    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
       const bytes = new Uint8Array(16);
-      crypto.getRandomValues(bytes);
+      cryptoObj.getRandomValues(bytes);
       bytes[6] = (bytes[6] & 0x0f) | 0x40;
       bytes[8] = (bytes[8] & 0x3f) | 0x80;
       const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-      const r = (Math.random() * 16) | 0;
-      const v = ch === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    throw new Error('Web Crypto API indisponível para gerar identificador seguro.');
   }
 
   function storageGet(key) {
@@ -79,6 +76,29 @@
     } catch (_) {}
   }
 
+  function sessionGet(key) {
+    try {
+      const store = root && root.sessionStorage ? root.sessionStorage : typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+      return store ? store.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sessionSet(key, value) {
+    try {
+      const store = root && root.sessionStorage ? root.sessionStorage : typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+      if (store) store.setItem(key, value);
+    } catch (_) {}
+  }
+
+  function sessionRemove(key) {
+    try {
+      const store = root && root.sessionStorage ? root.sessionStorage : typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+      if (store) store.removeItem(key);
+    } catch (_) {}
+  }
+
   function readJsonArray(key) {
     try {
       const raw = storageGet(key);
@@ -95,6 +115,10 @@
   }
 
   /* ---------- Identidade invisível & Admin ---------- */
+  // Garante que chaves administrativas antigas não permaneçam no localStorage
+  storageRemove(KEY_ADMIN_KEY);
+  let inMemoryAdminKey = '';
+
   function getClientId() {
     let cid = (storageGet(KEY_CLIENT_ID) || '').trim();
     if (!cid) {
@@ -129,7 +153,7 @@
   }
 
   function getAdminKey() {
-    return (storageGet(KEY_ADMIN_KEY) || '').trim();
+    return (inMemoryAdminKey || sessionGet(KEY_ADMIN_KEY) || '').trim();
   }
 
   function isAdminActive() {
@@ -138,16 +162,21 @@
 
   function setAdminKey(key) {
     const cleaned = String(key || '').trim();
+    storageRemove(KEY_ADMIN_KEY);
     if (!cleaned) {
-      storageRemove(KEY_ADMIN_KEY);
+      inMemoryAdminKey = '';
+      sessionRemove(KEY_ADMIN_KEY);
       return false;
     }
-    storageSet(KEY_ADMIN_KEY, cleaned);
+    inMemoryAdminKey = cleaned;
+    sessionSet(KEY_ADMIN_KEY, cleaned);
     return true;
   }
 
   function clearAdminKey() {
+    inMemoryAdminKey = '';
     storageRemove(KEY_ADMIN_KEY);
+    sessionRemove(KEY_ADMIN_KEY);
   }
 
   function canManageTask(task) {

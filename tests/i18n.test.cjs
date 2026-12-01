@@ -649,8 +649,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, js/glossary-filter.js, and js/inline-glossary.js', () => {
-    for (const file of ['js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/glossary-filter.js', 'js/inline-glossary.js']) {
+  await runTest('9. Anti-XSS static check on js/init-prefs.js, js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, js/glossary-filter.js, and js/inline-glossary.js', () => {
+    for (const file of ['js/init-prefs.js', 'js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/glossary-filter.js', 'js/inline-glossary.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),
@@ -787,6 +787,8 @@ async function main() {
       return { ok: true, status: 200, async json() { return []; } };
     };
 
+    const { webcrypto } = require('node:crypto');
+    env.windowObj.crypto = webcrypto;
     const ctx = vm.createContext({
       window: env.windowObj,
       globalThis: env.windowObj,
@@ -796,6 +798,7 @@ async function main() {
       navigator: env.windowObj.navigator,
       location: { hostname: 'localhost', protocol: 'http:' },
       fetch: fetchMock,
+      crypto: webcrypto,
       URLSearchParams,
       console,
     });
