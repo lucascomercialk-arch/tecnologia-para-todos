@@ -103,10 +103,7 @@ Retorno esperado (`200 OK`):
 
 ```json
 {
-  "status": "ok",
-  "service": "tpt-tasks-api",
-  "db_journal_mode": "wal",
-  "github_sync_configured": true
+  "status": "ok"
 }
 ```
 

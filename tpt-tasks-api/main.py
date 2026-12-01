@@ -158,7 +158,7 @@ def _is_trusted_proxy_peer(host: str) -> bool:
         return False
     try:
         addr = ipaddress.ip_address(host)
-        return addr.is_loopback or addr.is_private
+        return addr.is_loopback
     except ValueError:
         return False
 
@@ -174,7 +174,7 @@ def _parse_valid_ip(raw: str) -> Optional[str]:
 
 
 def extract_client_ip(request: Request, trust_proxy_headers: bool = False) -> str:
-    """Extrai o IP do cliente; só confia em headers de proxy quando configurado e de peer local."""
+    """Extrai o IP do cliente; só confia em headers de proxy quando configurado e de peer loopback."""
     peer_host = request.client.host.strip() if request.client and request.client.host else ""
     if trust_proxy_headers and _is_trusted_proxy_peer(peer_host):
         cf_ip = _parse_valid_ip(request.headers.get("CF-Connecting-IP", ""))
@@ -182,25 +182,42 @@ def extract_client_ip(request: Request, trust_proxy_headers: bool = False) -> st
             return cf_ip
         xff = request.headers.get("X-Forwarded-For", "").strip()
         if xff:
-            first_ip = _parse_valid_ip(xff.split(",")[0])
-            if first_ip:
-                return first_ip
+            for part in reversed(xff.split(",")):
+                candidate = _parse_valid_ip(part)
+                if candidate and not _is_trusted_proxy_peer(candidate):
+                    return candidate
     return peer_host or "unknown"
 
 
-def is_admin_request(x_admin_key: Optional[str], admin_key: str) -> bool:
-    """Verifica se a requisição possui a ADMIN_KEY válida usando comparação em tempo constante."""
-    return bool(x_admin_key and admin_key and secrets.compare_digest(x_admin_key.strip(), admin_key))
+def is_admin_request(
+    x_admin_key: Optional[str],
+    admin_key_or_keys: str | tuple[str, ...] | list[str],
+) -> bool:
+    """Verifica em tempo constante se X-Admin-Key corresponde a qualquer chave administrativa ativa."""
+    if not x_admin_key or not x_admin_key.strip():
+        return False
+    candidate = x_admin_key.strip()
+    if isinstance(admin_key_or_keys, str):
+        keys: tuple[str, ...] = (admin_key_or_keys,) if admin_key_or_keys else ()
+    else:
+        keys = tuple(k for k in admin_key_or_keys if k)
+    if not keys:
+        return False
+    matched = False
+    for key in keys:
+        if secrets.compare_digest(candidate, key):
+            matched = True
+    return matched
 
 
 def is_authorized(
     task_raw: dict[str, Any],
     x_client_id: Optional[str],
     x_admin_key: Optional[str],
-    admin_key: str,
+    admin_key_or_keys: str | tuple[str, ...] | list[str],
 ) -> bool:
-    """Permite mutação somente ao navegador criador (owner_id) ou ao admin (ADMIN_KEY)."""
-    if is_admin_request(x_admin_key, admin_key):
+    """Permite mutação somente ao navegador criador (owner_id) ou ao admin (ADMIN_KEY/ADMIN_KEYS)."""
+    if is_admin_request(x_admin_key, admin_key_or_keys):
         return True
     if x_client_id and task_raw.get("owner_id"):
         return secrets.compare_digest(x_client_id.strip(), str(task_raw["owner_id"]))
@@ -217,11 +234,25 @@ def _resolve_request_id(request: Request) -> str:
     return req_id
 
 
-def _apply_security_headers(response: Response, request_id: str) -> Response:
+def _apply_security_headers(
+    response: Response,
+    request_id: str,
+    *,
+    is_prod: bool = False,
+) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Cache-Control", "no-store")
+    response.headers.setdefault(
+        "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+    )
+    response.headers.setdefault("Permissions-Policy", "()")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    if is_prod:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     response.headers["X-Request-Id"] = request_id
     return response
 
@@ -234,6 +265,7 @@ def make_error_response(
     *,
     headers: Optional[dict[str, str]] = None,
     fields: Optional[list[dict[str, str]]] = None,
+    is_prod: bool = False,
 ) -> JSONResponse:
     """Constrói resposta de erro padronizada com compatibilidade para 'detail'."""
     error_body: dict[str, Any] = {
@@ -249,13 +281,13 @@ def make_error_response(
         content={"error": error_body, "detail": message},
         headers=headers,
     )
-    return _apply_security_headers(resp, request_id)
+    return _apply_security_headers(resp, request_id, is_prod=is_prod)
 
 
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
     """Cria e configura uma instância isolada e segura da aplicação FastAPI."""
     cfg = validate_settings(settings or load_settings())
-    secrets_to_mask = (cfg.admin_key, cfg.github_token)
+    secrets_to_mask = tuple(cfg.admin_keys) + (cfg.github_token,)
     configure_logging(cfg.log_level, secrets_to_mask=secrets_to_mask)
 
     db = TaskDatabase(cfg.db_path)
@@ -301,7 +333,9 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         code = _ERROR_CODE_BY_STATUS.get(exc.status_code, "http_error")
         message = str(exc.detail) if exc.detail else "Erro na requisição."
         headers = dict(exc.headers) if exc.headers else None
-        return make_error_response(exc.status_code, code, message, request_id, headers=headers)
+        return make_error_response(
+            exc.status_code, code, message, request_id, headers=headers, is_prod=is_prod
+        )
 
     def _validation_error_response(
         exc: ValidationError | RequestValidationError,
@@ -322,6 +356,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             summary,
             request_id,
             fields=fields,
+            is_prod=is_prod,
         )
 
     @application.exception_handler(RequestValidationError)
@@ -347,6 +382,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             "service_unavailable",
             "Serviço de banco de dados temporariamente indisponível.",
             request_id,
+            is_prod=is_prod,
         )
 
     @application.exception_handler(Exception)
@@ -363,6 +399,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             "internal_error",
             "Erro interno ao processar a requisição.",
             request_id,
+            is_prod=is_prod,
         )
 
     @application.middleware("http")
@@ -380,6 +417,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "invalid_content_length",
                     "Header Content-Length inválido.",
                     request_id,
+                    is_prod=is_prod,
                 )
             if content_length < 0:
                 return make_error_response(
@@ -387,6 +425,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "invalid_content_length",
                     "Header Content-Length não pode ser negativo.",
                     request_id,
+                    is_prod=is_prod,
                 )
             if content_length > cfg.max_request_body_bytes:
                 return make_error_response(
@@ -394,6 +433,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "payload_too_large",
                     f"Corpo da requisição excede o limite de {cfg.max_request_body_bytes} bytes.",
                     request_id,
+                    is_prod=is_prod,
                 )
 
         if request.method.upper() in ("POST", "PATCH", "PUT"):
@@ -404,6 +444,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "payload_too_large",
                     f"Corpo da requisição excede o limite de {cfg.max_request_body_bytes} bytes.",
                     request_id,
+                    is_prod=is_prod,
                 )
 
         try:
@@ -419,6 +460,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "service_unavailable",
                 "Serviço de banco de dados temporariamente indisponível.",
                 request_id,
+                is_prod=is_prod,
             )
         except Exception as exc:
             logger.error(
@@ -432,10 +474,11 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "internal_error",
                 "Erro interno ao processar a requisição.",
                 request_id,
+                is_prod=is_prod,
             )
 
         elapsed_ms = round((time.monotonic() - start) * 1000, 2)
-        _apply_security_headers(response, request_id)
+        _apply_security_headers(response, request_id, is_prod=is_prod)
         logger.info(
             "HTTP %s %s -> %s",
             request.method,
@@ -464,22 +507,18 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
     @application.get("/api/health")
     def health_check(request: Request) -> Response:
-        healthy, journal_mode = db.check_health()
+        healthy, _ = db.check_health()
         if not healthy:
             return make_error_response(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 "service_unavailable",
                 "Banco de dados indisponível no momento.",
                 _resolve_request_id(request),
+                is_prod=is_prod,
             )
         return JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={
-                "status": "ok",
-                "service": "tpt-tasks-api",
-                "db_journal_mode": journal_mode,
-                "github_sync_configured": bool(cfg.github_token and cfg.github_repo),
-            },
+            content={"status": "ok"},
         )
 
     @application.get("/api/tasks", response_model=list[TaskPublic])
@@ -512,7 +551,6 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     def create_task(
         payload: TaskCreate,
         request: Request,
-        background_tasks: BackgroundTasks,
         x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id"),
     ):
         request_id = _resolve_request_id(request)
@@ -530,35 +568,20 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             return make_error_response(
                 status.HTTP_429_TOO_MANY_REQUESTS,
                 "rate_limit_exceeded",
-                "Limite de criações atingido (máximo de 5 por hora). Tente novamente mais tarde.",
+                f"Limite de criações atingido (máximo de {cfg.rate_limit_max} por hora). Tente novamente mais tarde.",
                 request_id,
                 headers={"Retry-After": str(retry_after)},
+                is_prod=is_prod,
             )
 
-        open_before = db.count_open_tasks()
-        created = db.create_task(
+        # Tasks públicas nascem sempre em 'pending'; a criação de Issue no GitHub ocorre apenas após aprovação do admin.
+        return db.create_task(
             title=payload.title,
             module=payload.module,
             description=payload.description or "",
             priority=payload.priority,
             owner_id=client_id,
         )
-
-        if (
-            cfg.github_token
-            and cfg.github_repo
-            and open_before < cfg.max_open_tasks_for_github
-        ):
-            background_tasks.add_task(create_github_issue_for_task, created, cfg, db)
-        elif cfg.github_token and open_before >= cfg.max_open_tasks_for_github:
-            logger.warning(
-                "Limite de %s tasks abertas atingido; Issue no GitHub não criada para task %s.",
-                cfg.max_open_tasks_for_github,
-                created["id"],
-                extra={"request_id": request_id},
-            )
-
-        return created
 
     def _guard_mutation_request(
         request: Request,
@@ -591,7 +614,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     detail="Muitas tentativas inválidas de chave administrativa. Tente mais tarde.",
                     headers={"Retry-After": str(admin_retry)},
                 )
-            if not is_admin_request(x_admin_key, cfg.admin_key):
+            if not is_admin_request(x_admin_key, cfg.admin_keys):
                 admin_fail_limiter.record(f"admin_fail:{client_ip}")
                 logger.warning(
                     "Tentativa com X-Admin-Key inválida bloqueada.",
@@ -609,7 +632,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id"),
         x_admin_key: Optional[str] = Header(default=None, alias="X-Admin-Key"),
     ) -> dict[str, Any]:
-        clean_task_id, _ = _guard_mutation_request(request, task_id, x_admin_key)
+        clean_task_id, request_id = _guard_mutation_request(request, task_id, x_admin_key)
 
         existing = db.get_task_raw(clean_task_id)
         if not existing:
@@ -618,7 +641,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 detail="Task não encontrada.",
             )
 
-        if not is_authorized(existing, x_client_id, x_admin_key, cfg.admin_key):
+        if not is_authorized(existing, x_client_id, x_admin_key, cfg.admin_keys):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Você não tem permissão para alterar esta task.",
@@ -640,11 +663,21 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 detail="Nenhum campo válido informado para atualização.",
             )
 
-        if "status" in updates and not is_admin_request(x_admin_key, cfg.admin_key):
+        admin_caller = is_admin_request(x_admin_key, cfg.admin_keys)
+        if "status" in updates and not admin_caller:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Apenas administradores podem alterar o status de uma task.",
             )
+
+        should_create_github_issue = (
+            admin_caller
+            and existing.get("status") == "pending"
+            and updates.get("status") == "in_progress"
+            and not existing.get("github_issue_number")
+            and bool(cfg.github_token and cfg.github_repo)
+        )
+        open_approved_before = db.count_approved_open_tasks() if should_create_github_issue else 0
 
         updated = db.update_task(clean_task_id, updates)
         if not updated:
@@ -652,6 +685,17 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Task não encontrada.",
             )
+
+        if should_create_github_issue:
+            if open_approved_before < cfg.max_open_tasks_for_github:
+                background_tasks.add_task(create_github_issue_for_task, updated, cfg, db)
+            else:
+                logger.warning(
+                    "Limite de %s tasks abertas atingido; Issue no GitHub não criada para task %s.",
+                    cfg.max_open_tasks_for_github,
+                    updated["id"],
+                    extra={"request_id": request_id},
+                )
 
         if (
             updates.get("status") == "done"
@@ -682,7 +726,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 detail="Task não encontrada.",
             )
 
-        if not is_authorized(existing, x_client_id, x_admin_key, cfg.admin_key):
+        if not is_authorized(existing, x_client_id, x_admin_key, cfg.admin_keys):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Você não tem permissão para excluir esta task.",
@@ -707,6 +751,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "forbidden",
                 "Origem não autorizada para envio de métricas.",
                 request_id,
+                is_prod=is_prod,
             )
 
         raw_ct = request.headers.get("content-type", "")
@@ -717,6 +762,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "validation_error",
                 "Content-Type não suportado para métricas.",
                 request_id,
+                is_prod=is_prod,
             )
 
         body_bytes = await request.body()
@@ -726,6 +772,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "payload_too_large",
                 "Payload de métricas excede o limite de 2048 bytes.",
                 request_id,
+                is_prod=is_prod,
             )
 
         try:
@@ -737,6 +784,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "validation_error",
                 "JSON inválido no corpo da requisição de métricas.",
                 request_id,
+                is_prod=is_prod,
             )
 
         if not isinstance(raw_payload, dict):
@@ -745,6 +793,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "validation_error",
                 "O payload de métricas deve ser um objeto JSON.",
                 request_id,
+                is_prod=is_prod,
             )
 
         try:
@@ -767,6 +816,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 "Limite de envio de métricas excedido. Tente novamente em instantes.",
                 request_id,
                 headers={"Retry-After": str(retry_after)},
+                is_prod=is_prod,
             )
 
         event_id = db.record_metric_event(
@@ -804,7 +854,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                 detail="Header X-Admin-Key é obrigatório.",
             )
 
-        if not is_admin_request(x_admin_key, cfg.admin_key):
+        if not is_admin_request(x_admin_key, cfg.admin_keys):
             admin_fail_limiter.record(f"admin_fail:{client_ip}")
             logger.warning(
                 "Acesso administrativo negado em /api/admin/metrics.",
@@ -835,7 +885,7 @@ if __name__ == "__main__":
 
     uvicorn.run(
         "main:app",
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=app.state.settings.port,
         reload=False,
     )

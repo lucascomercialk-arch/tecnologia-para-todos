@@ -57,6 +57,7 @@ class Settings:
     port: int = 3050
     db_path: str = str(BASE_DIR / "tpt_tasks.db")
     admin_key: str = ""
+    admin_keys: tuple[str, ...] = ()
     github_token: str = ""
     github_repo: str = "lucascomercialk-arch/tecnologia-para-todos"
     max_open_tasks_for_github: int = 200
@@ -185,12 +186,25 @@ def validate_settings(settings: Settings) -> Settings:
         raise ConfigurationError(f"PORT inválida ({settings.port}): deve estar entre 1 e 65535.")
 
     min_admin_len = 24 if env == "production" else 12
-    admin_key = (settings.admin_key or "").strip()
-    if not admin_key or len(admin_key) < min_admin_len or admin_key.lower() in _WEAK_ADMIN_KEYS:
+    raw_candidates: list[str] = []
+    if settings.admin_key and settings.admin_key.strip():
+        raw_candidates.append(settings.admin_key.strip())
+    for extra_key in getattr(settings, "admin_keys", ()) or ():
+        cleaned = str(extra_key or "").strip()
+        if cleaned and cleaned not in raw_candidates:
+            raw_candidates.append(cleaned)
+
+    if not raw_candidates:
         raise ConfigurationError(
             f"ADMIN_KEY ausente ou fraca para APP_ENV={env} (mínimo de {min_admin_len} caracteres)."
         )
-    settings.admin_key = admin_key
+    for key_candidate in raw_candidates:
+        if len(key_candidate) < min_admin_len or key_candidate.lower() in _WEAK_ADMIN_KEYS:
+            raise ConfigurationError(
+                f"ADMIN_KEY ausente ou fraca para APP_ENV={env} (mínimo de {min_admin_len} caracteres)."
+            )
+    settings.admin_keys = tuple(raw_candidates)
+    settings.admin_key = settings.admin_keys[0]
 
     if settings.rate_limit_max < 1:
         raise ConfigurationError("RATE_LIMIT_MAX deve ser maior ou igual a 1.")
@@ -255,15 +269,24 @@ def load_settings(env_path: Optional[Path] = None, auto_write_env: Optional[bool
         else _parse_bool_env("AUTO_WRITE_ENV", default=(app_env != "production"))
     )
 
-    admin_key = os.getenv("ADMIN_KEY", "").strip()
-    if not admin_key:
+    raw_admin_single = os.getenv("ADMIN_KEY", "").strip()
+    raw_admin_multi = os.getenv("ADMIN_KEYS", "")
+    parsed_admin_keys: list[str] = []
+    for candidate in ([raw_admin_single] if raw_admin_single else []) + [
+        part.strip() for part in raw_admin_multi.split(",") if part.strip()
+    ]:
+        if candidate not in parsed_admin_keys:
+            parsed_admin_keys.append(candidate)
+
+    if not parsed_admin_keys:
         if app_env == "production":
             raise ConfigurationError(
                 "ADMIN_KEY é obrigatória em produção (APP_ENV=production) e não é gerada automaticamente."
             )
-        admin_key = secrets.token_urlsafe(32)
+        generated_key = secrets.token_urlsafe(32)
+        parsed_admin_keys.append(generated_key)
         if should_write:
-            _persist_admin_key(target_env, admin_key)
+            _persist_admin_key(target_env, generated_key)
             logger.info("ADMIN_KEY gerada automaticamente e salva em %s", target_env)
         else:
             logger.info("ADMIN_KEY gerada em memória (AUTO_WRITE_ENV=false)")
@@ -272,7 +295,8 @@ def load_settings(env_path: Optional[Path] = None, auto_write_env: Optional[bool
         app_env=app_env,
         port=_parse_int_env("PORT", 3050),
         db_path=_resolve_db_path(os.getenv("DB_PATH", "tpt_tasks.db")),
-        admin_key=admin_key,
+        admin_key=parsed_admin_keys[0],
+        admin_keys=tuple(parsed_admin_keys),
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         github_repo=os.getenv("GITHUB_REPO", "lucascomercialk-arch/tecnologia-para-todos").strip(),
         max_open_tasks_for_github=_parse_int_env("MAX_OPEN_TASKS_FOR_GITHUB", 200),

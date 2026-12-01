@@ -176,6 +176,18 @@ class TaskDatabase:
             row = conn.execute("SELECT COUNT(*) FROM tasks WHERE status != 'done';").fetchone()
             return int(row[0]) if row else 0
 
+    def count_approved_open_tasks(self) -> int:
+        """Conta tasks aprovadas/em andamento ou já sincronizadas que continuam abertas."""
+        with closing(self._connect()) as conn:
+            row = conn.execute(
+                """
+                SELECT COUNT(*) FROM tasks
+                WHERE status = 'in_progress'
+                   OR (github_issue_number IS NOT NULL AND status != 'done');
+                """
+            ).fetchone()
+            return int(row[0]) if row else 0
+
     def create_task(
         self,
         title: str,
