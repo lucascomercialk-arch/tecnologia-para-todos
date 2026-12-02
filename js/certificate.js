@@ -603,7 +603,16 @@
     if (langRadio) langRadio.checked = true;
 
     const nameInput = document.getElementById('cert-student-name');
-    if (nameInput) updateNameCounter(nameInput.value);
+    if (nameInput) {
+      if (!nameInput.value.trim() && TPT.auth && typeof TPT.auth.getDisplayName === 'function') {
+        const accountName = TPT.auth.getDisplayName();
+        const check = accountName ? validateAndSanitizeName(accountName) : { ok: false };
+        if (check.ok) {
+          nameInput.value = check.value;
+        }
+      }
+      updateNameCounter(nameInput.value);
+    }
 
     modal.hidden = false;
     updatePreview();
