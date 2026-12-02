@@ -166,7 +166,7 @@
     const nextId = user ? user.id : null;
     currentUser = user || null;
     updateHeaderUi();
-    if (prevId !== nextId || eventName === 'SIGNED_IN' || eventName === 'SIGNED_OUT') {
+    if (prevId !== nextId) {
       emitChange(eventName || (currentUser ? 'SIGNED_IN' : 'SIGNED_OUT'));
     }
   }
@@ -179,7 +179,7 @@
     const nameEl = document.getElementById('auth-user-name');
 
     if (currentUser) {
-      const displayName = getDisplayName(currentUser) || 'Aluno';
+      const displayName = getDisplayName(currentUser) || t('auth.fallbackName');
       if (openBtn) {
         openBtn.hidden = true;
         openBtn.classList.add('hidden');
@@ -431,7 +431,9 @@
           setCurrentUser(nextUser, event);
           if (event === 'SIGNED_IN' && !wasLoggedIn && nextUser) {
             closeModal();
-            notify(t('auth.toasts.signedIn', { name: getDisplayName(nextUser) || 'Aluno' }));
+            notify(
+              t('auth.toasts.signedIn', { name: getDisplayName(nextUser) || t('auth.fallbackName') })
+            );
           }
         });
         authSubscription = data && data.subscription ? data.subscription : null;

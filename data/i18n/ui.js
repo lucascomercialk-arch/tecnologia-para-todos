@@ -564,6 +564,7 @@
         pyodideNote: 'Python roda 100% no seu navegador (Pyodide + WebAssembly).',
       },
       auth: {
+        fallbackName: 'Aluno',
         loginBtn: 'Entrar',
         loginAria: 'Entrar na conta (opcional)',
         logoutBtn: 'Sair',
@@ -1156,6 +1157,7 @@
         pyodideNote: 'Python se ejecuta 100% en tu navegador (Pyodide + WebAssembly).',
       },
       auth: {
+        fallbackName: 'Estudiante',
         loginBtn: 'Iniciar sesión',
         loginAria: 'Iniciar sesión en la cuenta (opcional)',
         logoutBtn: 'Salir',
@@ -1748,6 +1750,7 @@
         pyodideNote: 'Python runs 100% in your browser (Pyodide + WebAssembly).',
       },
       auth: {
+        fallbackName: 'Student',
         loginBtn: 'Sign in',
         loginAria: 'Sign in to account (optional)',
         logoutBtn: 'Sign out',

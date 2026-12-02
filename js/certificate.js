@@ -426,7 +426,7 @@
 
     ctx.fillStyle = '#64748B';
     ctx.font = '400 18px monospace';
-    ctx.fillText('lucascomercialk-arch.github.io/tecnologia-para-todos', 130, 970);
+    ctx.fillText('tecnologia-para-todos.lucascomercialk.workers.dev', 130, 970);
 
     ctx.textAlign = 'center';
     ctx.strokeStyle = '#94A3B8';

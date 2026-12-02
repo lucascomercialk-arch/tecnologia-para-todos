@@ -203,7 +203,7 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
       expect(rendered).toContain('José Carlos Pereira');
       expect(rendered).toContain(item.trackTitle);
       expect(rendered).toContain(item.hoursText);
-      expect(rendered).toContain('lucascomercialk-arch.github.io/tecnologia-para-todos');
+      expect(rendered).toContain('tecnologia-para-todos.lucascomercialk.workers.dev');
       expect(rendered).toContain('Lucas Rafael Kammer');
       expect(rendered).toContain(item.role);
     }
