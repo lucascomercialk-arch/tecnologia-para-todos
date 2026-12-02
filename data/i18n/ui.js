@@ -450,6 +450,8 @@
         submitBtn: '➕ Enviar Task',
         offlineNote:
           '🛡️ Se você estiver sem internet no momento, a task fica salva na fila offline e é enviada automaticamente ao reconectar.',
+        privacyHint:
+          '🔒 Aviso de privacidade (LGPD): não informe nome completo, e-mail, telefone ou senhas — os envios podem virar Issues públicas no GitHub.',
         filterStatusAria: 'Filtrar por status',
         filterModuleAria: 'Filtrar por módulo',
         allModulesOption: 'Todos módulos',
@@ -562,6 +564,9 @@
         project: 'Tecnologia para Todos',
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python roda 100% no seu navegador (Pyodide + WebAssembly).',
+        legalAria: 'Documentos legais e privacidade',
+        termsLink: 'Termos de Uso',
+        privacyLink: 'Privacidade (LGPD)',
       },
       auth: {
         fallbackName: 'Aluno',
@@ -580,6 +585,11 @@
         emailSubmitBtn: 'Enviar link de acesso',
         emailHint:
           'Enviaremos um link mágico sem senha para o seu e-mail. Você também pode estudar sem conta.',
+        legalNoticePrefix: 'Ao continuar, você concorda com os ',
+        termsLink: 'Termos de Uso',
+        legalNoticeAnd: ' e a ',
+        privacyLink: 'Política de Privacidade (LGPD)',
+        legalNoticeSuffix: '.',
         status: {
           sending: 'Enviando…',
           redirecting: 'Abrindo login com Google…',
@@ -596,6 +606,57 @@
         toasts: {
           signedIn: '✅ Bem-vindo(a), {name}! Progresso sincronizado.',
           signedOut: 'Você saiu da conta. Seu progresso local foi mantido.',
+        },
+      },
+      legal: {
+        modalTitle: 'Termos de Uso & Privacidade (LGPD)',
+        closeAria: 'Fechar janela legal',
+        updatedLabel: 'Versão 1.0 · Vigência a partir de 01/12/2026',
+        tabsAria: 'Selecionar documento legal',
+        tabTerms: '📜 Termos de Uso',
+        tabPrivacy: '🛡️ Privacidade & LGPD',
+        contactLabel: 'Controlador / Canal LGPD: Lucas Rafael Kammer · lucascomercialk@gmail.com',
+        fullDocsLink: 'Ler documento completo no GitHub ↗',
+        closeBtn: 'Fechar',
+        terms: {
+          s1Title: '1. Projeto Educacional Gratuito e Independente',
+          s1Body:
+            'O Tecnologia para Todos é mantido de forma pessoal, gratuita e sem fins lucrativos por Lucas Rafael Kammer (Jaraguá do Sul/SC), inspirado na atuação voluntária comunitária, sem vínculo jurídico ou institucional formal com a Católica SC ou terceiros. A plataforma é oferecida "no estado em que se encontra" (as is), sem garantia de disponibilidade contínua.',
+          s2Title: '2. Certificados de Participação',
+          s2Body:
+            'O certificado em PNG é gerado localmente no seu navegador apenas para fins informativos e comunitários de conclusão de trilhas. Ele não equivale a diploma, certificação técnica oficial, curso reconhecido pelo MEC nem garantia de empregabilidade.',
+          s3Title: '3. Uso do Playground (Python e HTML/CSS)',
+          s3Body:
+            'Códigos Python rodam localmente no seu navegador via Pyodide (WebAssembly) em Web Worker, e prévias HTML/CSS rodam em iframe isolado (sandbox=""). O mantenedor não responde por travamentos locais do navegador (como laços infinitos) nem pela perda de código não salvo fora do dispositivo.',
+          s4Title: '4. Melhorias & Bugs (Conteúdo Público)',
+          s4Body:
+            'Os relatos enviados na aba Melhorias & Bugs podem ser sincronizados automaticamente como Issues públicas no GitHub. É proibido publicar dados pessoais, senhas, chaves, spam ou conteúdo ilícito ou ofensivo.',
+          s5Title: '5. Conta Opcional e Menores de Idade',
+          s5Body:
+            'Você pode estudar todo o conteúdo sem criar conta. Menores de 18 anos que optarem pelo login opcional (Google ou e-mail) devem utilizá-lo com ciência e autorização dos pais ou responsáveis legais (art. 14 da LGPD).',
+          s6Title: '6. Responsabilidade, Segurança e Foro',
+          s6Body:
+            'Os códigos que você escreve no Playground pertencem a você. Vulnerabilidades devem ser reportadas de forma privada conforme o SECURITY.md. Na extensão permitida pela lei brasileira (incluindo o Marco Civil da Internet), o mantenedor não responde por danos indiretos ou falhas de provedores terceiros. Fica eleito o foro de Jaraguá do Sul/SC, ressalvado o foro legal do consumidor.',
+        },
+        privacy: {
+          s1Title: '1. Controlador e Uso Sem Cadastro (LGPD)',
+          s1Body:
+            'Controlador e Encarregado (DPO): Lucas Rafael Kammer (lucascomercialk@gmail.com). A plataforma adota minimização de dados: você estuda, executa código e gera certificados sem enviar nome ou e-mail a nenhum servidor.',
+          s2Title: '2. Dados Armazenados Apenas no Seu Navegador',
+          s2Body:
+            'Idioma (tpt_lang), tema (tpt_theme), progresso das aulas (tpt_progress, tpt_challenges, tpt.completedCards, tpt.currentLesson), fila offline de tasks e identificadores técnicos aleatórios (anon_id e tpt_client_id) ficam no localStorage do seu aparelho. O nome digitado no certificado é desenhado no <canvas> local e nunca sai do navegador.',
+          s3Title: '3. Conta Opcional na Nuvem e Telemetria Anônima',
+          s3Body:
+            'Se você optar por entrar (Google ou Magic Link via Supabase Auth), tratamos seu e-mail, UID e progresso (Postgres com Row Level Security: auth.uid() = user_id) para sincronizar entre dispositivos. A telemetria anônima (POST /api/metrics) registra apenas 4 eventos pedagógicos (tab_view, lesson_completed, playground_run, certificate_issued) ligados ao anon_id pseudônimo, sem código-fonte nem dados pessoais, com poda automática em até 180 dias.',
+          s4Title: '4. Operadores Terceiros e Cookies',
+          s4Body:
+            'Não usamos cookies de publicidade ou rastreamento de marketing. Utilizamos infraestrutura estritamente necessária: Cloudflare (hospedagem), Supabase (login opcional), Google (OAuth opcional e fontes), jsDelivr CDN (editor/Pyodide), GitHub (Issues públicas de Melhorias & Bugs) e API própria (tpt-tasks-api).',
+          s5Title: '5. Medidas de Segurança Aplicadas',
+          s5Body:
+            'Aplicamos cabeçalhos CSP, HSTS, X-Content-Type-Options, sandbox="" em prévias web, renderização segura com textContent, Row Level Security no banco de dados, validação estrita na API (Pydantic) e rate limiting contra abuso.',
+          s6Title: '6. Seus Direitos (Art. 18 da LGPD) e Exclusão',
+          s6Body:
+            'Você pode solicitar confirmação, acesso, correção, portabilidade ou exclusão definitiva da sua conta na nuvem (em cascata no Postgres) ou de dado enviado por engano em Melhorias & Bugs pelo e-mail lucascomercialk@gmail.com (assunto "[LGPD] Solicitação do Titular"), com resposta em até 15 dias.',
         },
       },
     },
@@ -1043,6 +1104,8 @@
         submitBtn: '➕ Enviar Tarea',
         offlineNote:
           '🛡️ Si estás sin internet ahora, la tarea se guarda en la cola offline y se envía automáticamente al reconectar.',
+        privacyHint:
+          '🔒 Aviso de privacidad (LGPD): no incluyas nombre completo, correo, teléfono ni contraseñas — los envíos pueden convertirse en Issues públicos en GitHub.',
         filterStatusAria: 'Filtrar por estado',
         filterModuleAria: 'Filtrar por módulo',
         allModulesOption: 'Todos los módulos',
@@ -1155,6 +1218,9 @@
         project: 'Tecnología para Todos',
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python se ejecuta 100% en tu navegador (Pyodide + WebAssembly).',
+        legalAria: 'Documentos legales y privacidad',
+        termsLink: 'Términos de Uso',
+        privacyLink: 'Privacidad (LGPD)',
       },
       auth: {
         fallbackName: 'Estudiante',
@@ -1173,6 +1239,11 @@
         emailSubmitBtn: 'Enviar enlace de acceso',
         emailHint:
           'Enviaremos un enlace mágico sin contraseña a tu correo. También puedes estudiar sin cuenta.',
+        legalNoticePrefix: 'Al continuar, aceptas los ',
+        termsLink: 'Términos de Uso',
+        legalNoticeAnd: ' y la ',
+        privacyLink: 'Política de Privacidad (LGPD)',
+        legalNoticeSuffix: '.',
         status: {
           sending: 'Enviando…',
           redirecting: 'Abriendo inicio con Google…',
@@ -1189,6 +1260,57 @@
         toasts: {
           signedIn: '✅ ¡Bienvenido(a), {name}! Progreso sincronizado.',
           signedOut: 'Cerraste sesión. Tu progreso local se mantuvo.',
+        },
+      },
+      legal: {
+        modalTitle: 'Términos de Uso y Privacidad (LGPD)',
+        closeAria: 'Cerrar ventana legal',
+        updatedLabel: 'Versión 1.0 · Vigente desde 01/12/2026',
+        tabsAria: 'Seleccionar documento legal',
+        tabTerms: '📜 Términos de Uso',
+        tabPrivacy: '🛡️ Privacidad y LGPD',
+        contactLabel: 'Responsable / Canal LGPD: Lucas Rafael Kammer · lucascomercialk@gmail.com',
+        fullDocsLink: 'Leer documento completo en GitHub ↗',
+        closeBtn: 'Cerrar',
+        terms: {
+          s1Title: '1. Proyecto Educativo Gratuito e Independiente',
+          s1Body:
+            'Tecnología para Todos es mantenido de forma personal, gratuita y sin fines de lucro por Lucas Rafael Kammer (Jaraguá do Sul/SC, Brasil), inspirado en su labor voluntaria comunitaria, sin vínculo jurídico o institucional formal con Católica SC ni terceros. La plataforma se ofrece "tal cual" (as is), sin garantía de disponibilidad continua.',
+          s2Title: '2. Certificados de Participación',
+          s2Body:
+            'El certificado PNG se genera localmente en tu navegador solo con fines informativos y comunitarios por completar las rutas. No equivale a un título académico, certificación técnica oficial, curso reconocido por el MEC ni garantía de empleabilidad.',
+          s3Title: '3. Uso del Playground (Python y HTML/CSS)',
+          s3Body:
+            'El código Python se ejecuta localmente en tu navegador con Pyodide (WebAssembly) en un Web Worker, y las vistas HTML/CSS se muestran en un iframe aislado (sandbox=""). El mantenedor no responde por bloqueos del navegador (como bucles infinitos) ni por pérdida de código no guardado localmente.',
+          s4Title: '4. Mejoras y Errores (Contenido Público)',
+          s4Body:
+            'Los mensajes enviados en la pestaña Mejoras y Tareas pueden sincronizarse automáticamente como Issues públicos en GitHub. Está prohibido publicar datos personales, contraseñas, claves, spam o contenido ilícito u ofensivo.',
+          s5Title: '5. Cuenta Opcional y Menores de Edad',
+          s5Body:
+            'Puedes estudiar todo el contenido sin crear una cuenta. Los menores de 18 años que elijan usar el inicio de sesión opcional (Google o correo) deben hacerlo con conocimiento y autorización de sus padres o tutores legales (art. 14 de la LGPD).',
+          s6Title: '6. Responsabilidad, Seguridad y Jurisdicción',
+          s6Body:
+            'El código que escribes en el Playground te pertenece. Las vulnerabilidades deben reportarse de forma privada según SECURITY.md. En la medida permitida por la ley brasileña (incluido el Marco Civil de Internet), el mantenedor no responde por daños indirectos o fallos de terceros, rigiendo el fuero de Jaraguá do Sul/SC.',
+        },
+        privacy: {
+          s1Title: '1. Responsable y Uso Sin Registro (LGPD)',
+          s1Body:
+            'Responsable / Encargado (DPO): Lucas Rafael Kammer (lucascomercialk@gmail.com). La plataforma sigue la minimización de datos: puedes estudiar, ejecutar código y generar certificados sin enviar tu nombre ni correo a ningún servidor.',
+          s2Title: '2. Datos Guardados Solo en Tu Navegador',
+          s2Body:
+            'Idioma (tpt_lang), tema (tpt_theme), progreso de clases (tpt_progress, tpt_challenges, tpt.completedCards, tpt.currentLesson), cola offline de tareas e identificadores técnicos aleatorios (anon_id y tpt_client_id) permanecen en el localStorage de tu dispositivo. El nombre del certificado se dibuja en <canvas> local y nunca sale del navegador.',
+          s3Title: '3. Cuenta Opcional en la Nube y Telemetría Anónima',
+          s3Body:
+            'Si decides iniciar sesión (Google o Magic Link con Supabase Auth), tratamos tu correo, UID y progreso (Postgres con Row Level Security: auth.uid() = user_id) para sincronizar entre dispositivos. La telemetría anónima (POST /api/metrics) registra solo 4 eventos educativos (tab_view, lesson_completed, playground_run, certificate_issued) asociados al anon_id seudónimo, sin código fuente ni datos personales, con eliminación automática tras 180 días.',
+          s4Title: '4. Proveedores Terceros y Cookies',
+          s4Body:
+            'No usamos cookies de publicidad ni rastreo comercial. Empleamos infraestructura estrictamente necesaria: Cloudflare (alojamiento), Supabase (login opcional), Google (OAuth opcional y fuentes), jsDelivr CDN (editor/Pyodide), GitHub (Issues públicos de feedback) y API propia (tpt-tasks-api).',
+          s5Title: '5. Medidas Técnicas de Seguridad',
+          s5Body:
+            'Aplicamos encabezados CSP, HSTS, X-Content-Type-Options, sandbox="" en vistas web, renderizado seguro con textContent, Row Level Security en la base de datos, validación estricta en la API (Pydantic) y rate limiting contra abuso.',
+          s6Title: '6. Tus Derechos (Art. 18 de la LGPD) y Eliminación',
+          s6Body:
+            'Puedes solicitar confirmación, acceso, corrección, portabilidad o eliminación definitiva de tu cuenta en la nube (en cascada en Postgres) o de datos enviados por error en Mejoras y Tareas escribiendo a lucascomercialk@gmail.com (asunto "[LGPD] Solicitud del Titular"), con respuesta en hasta 15 días.',
         },
       },
     },
@@ -1636,6 +1758,8 @@
         submitBtn: '➕ Submit Task',
         offlineNote:
           '🛡️ If you are offline right now, your task is queued locally and sent automatically when you reconnect.',
+        privacyHint:
+          '🔒 Privacy notice (LGPD): do not include full name, email, phone, or passwords — submissions may become public GitHub Issues.',
         filterStatusAria: 'Filter by status',
         filterModuleAria: 'Filter by module',
         allModulesOption: 'All modules',
@@ -1748,6 +1872,9 @@
         project: 'Tecnologia para Todos',
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python runs 100% in your browser (Pyodide + WebAssembly).',
+        legalAria: 'Legal documents and privacy',
+        termsLink: 'Terms of Use',
+        privacyLink: 'Privacy (LGPD)',
       },
       auth: {
         fallbackName: 'Student',
@@ -1766,6 +1893,11 @@
         emailSubmitBtn: 'Send sign-in link',
         emailHint:
           'We will send a passwordless magic link to your email. You can also study without an account.',
+        legalNoticePrefix: 'By continuing, you agree to the ',
+        termsLink: 'Terms of Use',
+        legalNoticeAnd: ' and ',
+        privacyLink: 'Privacy Policy (LGPD)',
+        legalNoticeSuffix: '.',
         status: {
           sending: 'Sending…',
           redirecting: 'Opening Google sign-in…',
@@ -1782,6 +1914,57 @@
         toasts: {
           signedIn: '✅ Welcome, {name}! Progress synced.',
           signedOut: 'Signed out. Your local progress was kept.',
+        },
+      },
+      legal: {
+        modalTitle: 'Terms of Use & Privacy (LGPD)',
+        closeAria: 'Close legal dialog',
+        updatedLabel: 'Version 1.0 · Effective December 1, 2026',
+        tabsAria: 'Select legal document',
+        tabTerms: '📜 Terms of Use',
+        tabPrivacy: '🛡️ Privacy & LGPD',
+        contactLabel: 'Controller / LGPD Contact: Lucas Rafael Kammer · lucascomercialk@gmail.com',
+        fullDocsLink: 'Read full document on GitHub ↗',
+        closeBtn: 'Close',
+        terms: {
+          s1Title: '1. Free & Independent Educational Project',
+          s1Body:
+            'Tecnologia para Todos is personally maintained free of charge and on a non-profit basis by Lucas Rafael Kammer (Jaraguá do Sul/SC, Brazil), inspired by community volunteer teaching, with no formal legal or institutional affiliation with Católica SC or third parties. The platform is provided "as is" without warranty of uninterrupted availability.',
+          s2Title: '2. Participation Certificates',
+          s2Body:
+            'The PNG certificate is generated locally in your browser solely for informational and community recognition of track completion. It is not an academic diploma, official technical certification, accredited degree, or guarantee of employment.',
+          s3Title: '3. Playground Usage (Python & HTML/CSS)',
+          s3Body:
+            'Python runs locally in your browser via Pyodide (WebAssembly) in a Web Worker, and HTML/CSS previews run inside an isolated iframe (sandbox=""). The maintainer is not liable for browser freezes (such as infinite loops) or loss of unsaved local code.',
+          s4Title: '4. Feedback & Bugs (Public Submissions)',
+          s4Body:
+            'Submissions sent via the Feedback & Bugs tab may be automatically synced as public GitHub Issues. You must not post personal data, passwords, API keys, spam, or unlawful or offensive content.',
+          s5Title: '5. Optional Account & Minors',
+          s5Body:
+            'You can study everything without an account. Users under 18 who choose to use optional sign-in (Google or email) must do so with the knowledge and consent of a parent or legal guardian (LGPD Art. 14).',
+          s6Title: '6. Liability, Security & Jurisdiction',
+          s6Body:
+            'Code you write in the Playground belongs to you. Security vulnerabilities must be reported privately per SECURITY.md. To the extent permitted by Brazilian law (including the Internet Civil Framework), the maintainer is not liable for indirect damages or third-party outages, under the courts of Jaraguá do Sul/SC, Brazil.',
+        },
+        privacy: {
+          s1Title: '1. Data Controller & No-Account Usage (LGPD)',
+          s1Body:
+            'Controller / DPO: Lucas Rafael Kammer (lucascomercialk@gmail.com). This platform follows data minimization under Brazil’s LGPD (Law No. 13.709/2018): you can study, run code, and generate certificates without sending your name or email to any server.',
+          s2Title: '2. Data Stored Locally in Your Browser Only',
+          s2Body:
+            'Language (tpt_lang), theme (tpt_theme), lesson progress (tpt_progress, tpt_challenges, tpt.completedCards, tpt.currentLesson), offline task queue, and random technical IDs (anon_id and tpt_client_id) stay in your device localStorage. Certificate names are drawn on a local <canvas> and never leave your browser.',
+          s3Title: '3. Optional Cloud Account & Anonymous Telemetry',
+          s3Body:
+            'If you choose to sign in (Google or Magic Link via Supabase Auth), we process your email, UID, and progress (Postgres with Row Level Security: auth.uid() = user_id) to sync across devices. Anonymous telemetry (POST /api/metrics) logs only 4 educational events (tab_view, lesson_completed, playground_run, certificate_issued) tied to the pseudonymous anon_id—never source code or personal data—and auto-prunes after 180 days.',
+          s4Title: '4. Third-Party Processors & Cookies',
+          s4Body:
+            'We do not use advertising or marketing tracking cookies. We rely only on strictly necessary infrastructure: Cloudflare (hosting), Supabase (optional sign-in), Google (optional OAuth and fonts), jsDelivr CDN (editor/Pyodide), GitHub (public feedback Issues), and our own tasks API (tpt-tasks-api).',
+          s5Title: '5. Technical Security Measures',
+          s5Body:
+            'We enforce CSP, HSTS, X-Content-Type-Options, sandbox="" for web previews, safe DOM rendering via textContent, Postgres Row Level Security, strict API validation (Pydantic), and anti-abuse rate limiting.',
+          s6Title: '6. Your Rights (LGPD Art. 18) & Deletion',
+          s6Body:
+            'You may request confirmation, access, correction, portability, or permanent deletion of your cloud account (cascading in Postgres) or accidentally posted personal info in Feedback & Bugs by emailing lucascomercialk@gmail.com (subject "[LGPD] Data Subject Request"), with a response within 15 days.',
         },
       },
     },

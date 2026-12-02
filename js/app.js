@@ -1804,6 +1804,7 @@
     if (TPT.playground) TPT.playground.init();
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);
+    if (TPT.legal) TPT.legal.init();
     if (TPT.inlineGlossary && typeof TPT.inlineGlossary.init === 'function') {
       TPT.inlineGlossary.init({
         getLang: currentLang,
