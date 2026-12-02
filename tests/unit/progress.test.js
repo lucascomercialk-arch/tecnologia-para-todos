@@ -182,4 +182,130 @@ describe('js/progress.js — localStorage tpt_progress', () => {
     progress.setLessonCompleted('aula-3', true, 'python');
     expect(progress.getNextIncompleteLesson(order, 'python')).toBeNull();
   });
+
+  it('mescla progresso local e da nuvem sem duplicatas e sanitizando dados inválidos', () => {
+    const { windowObj } = loadProgressContext();
+    const progress = windowObj.TPT.progress;
+
+    expect(
+      progress.mergeProgressData({}, { completed: { python: ['aula-1'] }, challenges: {}, completedCards: ['c1'] })
+    ).toEqual({
+      completed: { python: ['aula-1'] },
+      challenges: { python: [] },
+      completedCards: ['c1'],
+    });
+
+    expect(
+      progress.mergeProgressData(
+        { completed: { python: ['aula-1'] }, challenges: { python: ['d1'] }, completedCards: ['c1'] },
+        null
+      )
+    ).toEqual({
+      completed: { python: ['aula-1'] },
+      challenges: { python: ['d1'] },
+      completedCards: ['c1'],
+    });
+
+    const merged = progress.mergeProgressData(
+      {
+        completed: { python: ['aula-1'], logic: ['l-1'] },
+        challenges: { python: ['a1-d1'] },
+        completedCards: ['card-1', 'card-2'],
+      },
+      {
+        completed: {
+          python: ['aula-1', 'aula-2', '<script>bad</script>'],
+          html_css: ['web-1'],
+          '<bad-track>': ['x'],
+        },
+        challenges: { python: ['a1-d1', 'a2-d1', 123] },
+        completedCards: ['card-2', 'card-3', 'invalid card!'],
+      }
+    );
+
+    expect(merged).toEqual({
+      completed: {
+        python: ['aula-1', 'aula-2'],
+        logic: ['l-1'],
+        html_css: ['web-1'],
+      },
+      challenges: {
+        python: ['a1-d1', 'a2-d1'],
+      },
+      completedCards: ['card-1', 'card-2', 'card-3'],
+    });
+  });
+
+  it('sincroniza com Supabase ao entrar e preserva progresso local ao sair', async () => {
+    const { windowObj, localStorage } = loadProgressContext();
+    const progress = windowObj.TPT.progress;
+
+    progress.setLessonCompleted('aula-1', true, 'python');
+    localStorage.setItem('tpt.completedCards', JSON.stringify(['card-local']));
+
+    let authListener = null;
+    let currentUser = { id: 'user-uuid-99' };
+    const upserts = [];
+    const mockClient = {
+      from(table) {
+        expect(table).toBe('user_progress');
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() {
+                    return {
+                      data: {
+                        data: {
+                          completed: { python: ['aula-2'] },
+                          challenges: { python: ['a2-d1'] },
+                          completedCards: ['card-cloud'],
+                        },
+                      },
+                      error: null,
+                    };
+                  },
+                };
+              },
+            };
+          },
+          async upsert(payload) {
+            upserts.push(payload);
+            return { error: null };
+          },
+        };
+      },
+    };
+
+    windowObj.TPT.auth = {
+      isLoggedIn: () => Boolean(currentUser),
+      getUser: () => currentUser,
+      getClient: async () => mockClient,
+      onChange: (cb) => {
+        authListener = cb;
+        return () => {};
+      },
+    };
+
+    const events = [];
+    progress.onChange((evt) => events.push(evt));
+    progress.initCloudSync();
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(progress.getCompletedLessons('python')).toEqual(['aula-1', 'aula-2']);
+    expect(progress.getCompletedChallenges('python')).toEqual(['a2-d1']);
+    expect(JSON.parse(localStorage.getItem('tpt.completedCards'))).toEqual(['card-local', 'card-cloud']);
+    expect(events.some((e) => e.type === 'sync')).toBe(true);
+    expect(upserts).toHaveLength(1);
+    expect(upserts[0].user_id).toBe('user-uuid-99');
+    expect(upserts[0].data.completed.python).toEqual(['aula-1', 'aula-2']);
+
+    // Ao sair da conta, progresso local permanece intacto
+    currentUser = null;
+    if (authListener) authListener(null, 'SIGNED_OUT');
+    expect(progress.getCompletedLessons('python')).toEqual(['aula-1', 'aula-2']);
+    expect(JSON.parse(localStorage.getItem('tpt.completedCards'))).toEqual(['card-local', 'card-cloud']);
+  });
 });
