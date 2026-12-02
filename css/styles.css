@@ -1344,6 +1344,112 @@ html[data-theme="dark"] .glossary-popover-link:hover {
   background-color: #22305A;
 }
 
+/* ---------- Modal Legal (Termos de Uso & LGPD) ---------- */
+.legal-modal {
+  z-index: 60;
+}
+.legal-modal-card {
+  max-width: 46rem;
+}
+.legal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  padding: .3rem;
+  border-radius: .95rem;
+  background: var(--creme);
+  border: 1px solid rgba(19, 27, 58, .08);
+}
+.legal-tab-btn {
+  padding: .55rem .85rem;
+  border-radius: .7rem;
+  font-weight: 800;
+  font-size: .85rem;
+  color: rgba(19, 27, 58, .72);
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.legal-tab-btn:hover {
+  color: var(--navy);
+}
+.legal-tab-btn.is-active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(19, 27, 58, .65);
+}
+.legal-body {
+  max-height: 52vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  padding-right: .25rem;
+}
+.legal-section {
+  background: var(--creme);
+  border: 1px solid rgba(19, 27, 58, .08);
+  border-radius: 1rem;
+  padding: .9rem 1rem;
+}
+.legal-section-title {
+  font-family: "Poppins", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: .92rem;
+  color: var(--navy);
+  margin-bottom: .35rem;
+}
+.legal-section-body {
+  font-size: .84rem;
+  line-height: 1.58;
+  color: rgba(19, 27, 58, .78);
+}
+.footer-legal-link,
+.auth-legal-link,
+.legal-external-link {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--navy);
+  transition: opacity .15s, color .15s;
+}
+.footer-legal-link:hover,
+.auth-legal-link:hover,
+.legal-external-link:hover {
+  opacity: .78;
+}
+.legal-external-link {
+  font-size: .82rem;
+}
+
+html[data-theme="dark"] .legal-tabs {
+  background-color: #192344;
+  border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .legal-tab-btn {
+  color: #CBD5E1;
+}
+html[data-theme="dark"] .legal-tab-btn:hover {
+  color: #fff;
+}
+html[data-theme="dark"] .legal-tab-btn.is-active {
+  background-color: #FACC15;
+  color: #0A0F24;
+}
+html[data-theme="dark"] .legal-section {
+  background-color: #192344;
+  border-color: rgba(148, 163, 184, .18);
+}
+html[data-theme="dark"] .legal-section-title {
+  color: #F8FAFC;
+}
+html[data-theme="dark"] .legal-section-body {
+  color: #CBD5E1;
+}
+html[data-theme="dark"] .footer-legal-link,
+html[data-theme="dark"] .auth-legal-link,
+html[data-theme="dark"] .legal-external-link {
+  color: #FACC15;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

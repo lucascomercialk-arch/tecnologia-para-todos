@@ -341,6 +341,7 @@ async function main() {
       'js/auth.js',
       'js/pyodide-worker.js',
       'js/inline-glossary.js',
+      'js/legal.js',
     ];
     const combined = sourceFiles.map((f) => readRepoFile(f)).join('\n');
     const unused = [];
@@ -412,6 +413,7 @@ async function main() {
       'js/auth.js',
       'js/pyodide-worker.js',
       'js/inline-glossary.js',
+      'js/legal.js',
     ];
     const patterns = [
       /(?:^|[^.\w$])(?:TPT\.i18n\.|i18n\.)?(?:t|tLang|translateLabel)\(\s*['"]([a-zA-Z0-9_.-]+)['"]/gm,
