@@ -353,6 +353,64 @@ body { -webkit-tap-highlight-color: transparent; }
 }
 .theme-toggle-btn:hover { background: #F4F1EA; transform: translateY(-1px); }
 
+/* ---------- Autenticação opcional no cabeçalho e modal ---------- */
+.auth-header-controls {
+  display: inline-flex; align-items: center; gap: .4rem; flex: none;
+}
+.auth-login-btn {
+  height: 2.6rem; padding: 0 .95rem; border-radius: .9rem;
+  font-size: .82rem; font-weight: 800; line-height: 1;
+  background: var(--navy); color: #fff;
+  border: 1px solid rgba(19, 27, 58, .12);
+  box-shadow: 0 4px 12px -6px rgba(19,27,58,.55);
+  transition: transform .15s, background .2s;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.auth-login-btn:hover { background: #1E2A55; transform: translateY(-1px); }
+.auth-user-pill {
+  display: inline-flex; align-items: center; gap: .45rem;
+  height: 2.6rem; padding: .2rem .35rem .2rem .3rem;
+  border-radius: .9rem; background: #fff;
+  border: 1px solid rgba(19, 27, 58, .1);
+  box-shadow: 0 1px 2px rgba(19,27,58,.04);
+  max-width: 14rem;
+}
+.auth-user-avatar {
+  width: 1.95rem; height: 1.95rem; border-radius: .65rem; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--navy); color: #FACC15; font-weight: 800; font-size: .82rem;
+}
+.auth-user-name {
+  font-size: .8rem; font-weight: 700; color: var(--navy);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 7rem;
+}
+.auth-logout-btn {
+  height: 1.95rem; padding: 0 .6rem; border-radius: .6rem; flex: none;
+  font-size: .75rem; font-weight: 800; color: rgba(19, 27, 58, .75);
+  background: var(--creme); transition: background .15s, color .15s;
+}
+.auth-logout-btn:hover { background: #E9E3D5; color: var(--navy); }
+.auth-modal-card { max-width: 28rem; }
+.auth-google-btn {
+  width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+  padding: .8rem 1rem; border-radius: .9rem; font-weight: 800; font-size: .95rem;
+  background: #fff; color: var(--navy);
+  border: 1px solid rgba(19, 27, 58, .15);
+  box-shadow: 0 2px 6px rgba(19, 27, 58, .06);
+  transition: background .15s, transform .15s;
+}
+.auth-google-btn:hover { background: #F9F6EF; transform: translateY(-1px); }
+.auth-google-btn:disabled { opacity: .6; cursor: wait; }
+.auth-divider {
+  display: flex; align-items: center; gap: .75rem;
+  font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+  color: rgba(19, 27, 58, .45);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: ""; flex: 1; height: 1px; background: rgba(19, 27, 58, .1);
+}
+
 /* ---------- Barra de progresso ---------- */
 .progress-track { height: .6rem; background: rgba(19,27,58,.08); border-radius: 999px; overflow: hidden; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, #5EEAD4, #FACC15); border-radius: 999px; transition: width .5s ease; }
@@ -1011,6 +1069,58 @@ html[data-theme="dark"] .cert-lang-option input:checked + .cert-lang-pill {
   background-color: #FACC15;
   color: #0A0F24;
   border-color: #FACC15;
+}
+html[data-theme="dark"] .auth-login-btn {
+  background-color: #FACC15;
+  color: #0A0F24;
+  border-color: rgba(250, 204, 21, .4);
+}
+html[data-theme="dark"] .auth-login-btn:hover {
+  background-color: #FDE047;
+}
+html[data-theme="dark"] .auth-user-pill {
+  background-color: #121A33;
+  border-color: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] .auth-user-avatar {
+  background-color: #FACC15;
+  color: #0A0F24;
+}
+html[data-theme="dark"] .auth-user-name {
+  color: #F1F5F9;
+}
+html[data-theme="dark"] .auth-logout-btn {
+  background-color: #192344;
+  color: #CBD5E1;
+}
+html[data-theme="dark"] .auth-logout-btn:hover {
+  background-color: #22305A;
+  color: #fff;
+}
+html[data-theme="dark"] .auth-google-btn {
+  background-color: #192344;
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, .25);
+}
+html[data-theme="dark"] .auth-google-btn:hover {
+  background-color: #22305A;
+}
+html[data-theme="dark"] .auth-divider {
+  color: #94A3B8;
+}
+html[data-theme="dark"] .auth-divider::before,
+html[data-theme="dark"] .auth-divider::after {
+  background: rgba(148, 163, 184, .22);
+}
+html[data-theme="dark"] #auth-form-status {
+  background-color: #0D2B24;
+  color: #99F6E4;
+  border-color: rgba(94, 234, 212, .35);
+}
+html[data-theme="dark"] #auth-form-error {
+  background-color: rgba(255, 107, 87, .2);
+  color: #FECACA;
+  border-color: rgba(248, 113, 113, .4);
 }
 html[data-theme="dark"] .toast {
   background-color: #1E293B;

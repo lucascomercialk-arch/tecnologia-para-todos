@@ -6,7 +6,7 @@
   <title>Tecnologia para Todos · Aprenda programação do zero</title>
   <meta name="description" content="Tecnologia para Todos — Projeto Educacional Aberto • Feito para Iniciantes. Aprenda programação do zero, sem complicação e direto no navegador." />
   <meta name="theme-color" content="#131B3A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://atlas-hub.tail16e072.ts.net:8443 http://localhost:3050 http://127.0.0.1:3050 https://cdn.jsdelivr.net; img-src 'self' data: blob:; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://atlas-hub.tail16e072.ts.net:8443 http://localhost:3050 http://127.0.0.1:3050 https://cdn.jsdelivr.net https://pucorzqakjuupnesihxb.supabase.co; img-src 'self' data: blob:; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'self';" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23131B3A'/%3E%3Cpath d='M18 22l10 10-10 10' stroke='%23FACC15' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 44h14' stroke='%235EEAD4' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
 
   <!-- Fontes: Poppins (títulos, como nos slides), Plus Jakarta Sans (texto) e JetBrains Mono (código) -->
@@ -45,6 +45,18 @@
         <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-pressed="false" aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
           <span data-theme-icon aria-hidden="true">🌙</span>
         </button>
+        <div id="auth-header-controls" class="auth-header-controls">
+          <button type="button" id="auth-open-btn" class="auth-login-btn" data-i18n="auth.loginBtn" data-i18n-aria-label="auth.loginAria" aria-label="Entrar na conta (opcional)">
+            Entrar
+          </button>
+          <div id="auth-user-menu" class="auth-user-pill hidden" hidden>
+            <span id="auth-user-avatar" class="auth-user-avatar" aria-hidden="true"></span>
+            <span id="auth-user-name" class="auth-user-name"></span>
+            <button type="button" id="auth-logout-btn" class="auth-logout-btn" data-i18n="auth.logoutBtn" data-i18n-aria-label="auth.logoutAria" aria-label="Sair da conta">
+              Sair
+            </button>
+          </div>
+        </div>
       </div>
 
       <nav class="w-full xl:w-auto xl:ml-auto xl:order-2" data-i18n-aria-label="a11y.mainNav" aria-label="Seções">
@@ -683,9 +695,52 @@
     </div>
   </aside>
 
+  <div id="auth-modal" class="cert-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="cert-modal-backdrop" data-close-auth-modal="1"></div>
+    <div class="cert-modal-card auth-modal-card">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="auth-modal-title" class="font-display font-extrabold text-2xl text-navy" data-i18n="auth.modalTitle">Entrar na plataforma</h2>
+          <p class="text-sm text-navy/70 mt-1" data-i18n="auth.modalSubtitle">Opcional: entre para salvar seu progresso e certificado na nuvem entre dispositivos.</p>
+        </div>
+        <button type="button" id="auth-modal-close" class="cert-close-btn" data-close-auth-modal="1" data-i18n-aria-label="auth.closeAria" data-i18n-title="auth.closeAria" aria-label="Fechar janela de login" title="Fechar janela de login">✕</button>
+      </div>
+
+      <div class="mt-5 flex flex-col gap-4">
+        <button type="button" id="auth-google-btn" class="auth-google-btn">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/>
+          </svg>
+          <span data-i18n="auth.googleBtn">Continuar com Google</span>
+        </button>
+
+        <div class="auth-divider">
+          <span data-i18n="auth.divider">ou com seu e-mail</span>
+        </div>
+
+        <form id="auth-email-form" class="flex flex-col gap-3" novalidate>
+          <label class="block">
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5" data-i18n="auth.emailLabel">E-mail</span>
+            <input id="auth-email-input" type="email" required autocomplete="email"
+              data-i18n-placeholder="auth.emailPlaceholder"
+              placeholder="voce@exemplo.com"
+              class="w-full px-4 py-3 rounded-xl bg-creme border border-navy/10 font-semibold text-base text-navy placeholder:text-navy/40 focus:outline-none focus:ring-2 focus:ring-sol" />
+          </label>
+          <button type="submit" id="auth-email-submit" class="btn-primary w-full justify-center text-sm py-3" data-i18n="auth.emailSubmitBtn">
+            Enviar link de acesso
+          </button>
+          <p class="text-xs text-navy/60 leading-relaxed" data-i18n="auth.emailHint">Enviaremos um link mágico sem senha para o seu e-mail. Você também pode estudar sem conta.</p>
+        </form>
+
+        <div id="auth-form-status" role="status" aria-live="polite" class="hidden rounded-xl bg-menta-soft border border-teal-400/50 px-3.5 py-2.5 text-xs font-bold text-navy"></div>
+        <div id="auth-form-error" role="alert" class="hidden rounded-xl bg-coral-soft border border-red-300 px-3.5 py-2.5 text-xs font-bold text-red-950"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Dados (scripts clássicos: funciona no GitHub Pages e também abrindo o arquivo direto) -->
+  <!-- Dados (scripts clássicos: funciona em hospedagem estática e também abrindo o arquivo direto) -->
   <script src="data/lessons.js"></script>
   <script src="data/tracks.js"></script>
   <script src="data/glossary.js"></script>
@@ -698,6 +753,8 @@
   <script src="js/theme.js"></script>
   <script src="js/highlight.js"></script>
   <script src="js/glossary-filter.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/tasks-api.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/telemetry.js"></script>

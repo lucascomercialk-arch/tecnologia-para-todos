@@ -14,7 +14,8 @@ Se você identificar uma vulnerabilidade de segurança nesta plataforma ou na AP
 
 A arquitetura é dividida em dois componentes principais:
 
-- **Front-end estático (GitHub Pages):** executa integralmente no navegador do estudante, incluindo execução de Python via Pyodide/WebAssembly em Web Worker e pré-visualização HTML/CSS em `iframe` isolado (`sandbox=""`).
+- **Front-end estático (Cloudflare):** executa integralmente no navegador do estudante, incluindo execução de Python via Pyodide/WebAssembly em Web Worker e pré-visualização HTML/CSS em `iframe` isolado (`sandbox=""`).
+- **Autenticação e progresso opcional na nuvem (Supabase Auth + Postgres com RLS):** utilizado apenas quando o aluno opta por entrar com Google ou e-mail; políticas de Row Level Security garantem que cada usuário acesse exclusivamente a própria linha de progresso (`auth.uid() = user_id`), mantendo o uso anônimo local via `localStorage`.
 - **Backend leve (`tpt-tasks-api/` — FastAPI + SQLite WAL):** hospedado atrás do **Tailscale Funnel** (`:8443`), recebendo requisições em `127.0.0.1:3050` apenas para coleta de sugestões/bugs e telemetria anônima agregada.
 
 Principais controles em vigor:

@@ -14,6 +14,8 @@
 
   const STORAGE_KEY = 'tpt_progress';
   const CHALLENGE_STORAGE_KEY = 'tpt_challenges';
+  const COMPLETED_CARDS_KEY = 'tpt.completedCards';
+  const SYNC_DEBOUNCE_MS = 800;
   const DEFAULT_TRACK = 'python';
   const ANON_ID_RE = /^usr_[a-f0-9]{8,16}$/;
   const TRACK_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
@@ -22,6 +24,10 @@
 
   const TPT = (root.TPT = root.TPT || {});
   const listeners = new Set();
+  let syncTimer = null;
+  let pendingRetry = false;
+  let cloudInitialized = false;
+  let suppressSchedule = false;
 
   function safeStorageGet(key) {
     try {
@@ -350,9 +356,240 @@
     return () => listeners.delete(cb);
   }
 
+  function loadCompletedCardsList() {
+    const rawStr = safeStorageGet(COMPLETED_CARDS_KEY);
+    if (!rawStr) return [];
+    try {
+      return sanitizeIdList(JSON.parse(rawStr), CARD_ID_RE);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCompletedCardsList(list) {
+    const clean = sanitizeIdList(list, CARD_ID_RE);
+    safeStorageSet(COMPLETED_CARDS_KEY, JSON.stringify(clean));
+    return clean;
+  }
+
+  function mergeTrackMaps(localMap, remoteMap, itemPattern) {
+    const left = normalizeTrackMap(localMap, itemPattern);
+    const right = normalizeTrackMap(remoteMap, itemPattern);
+    const merged = {};
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    keys.forEach((trackKey) => {
+      merged[trackKey] = sanitizeIdList(
+        [...(left[trackKey] || []), ...(right[trackKey] || [])],
+        itemPattern
+      );
+    });
+    if (!Array.isArray(merged[DEFAULT_TRACK])) {
+      merged[DEFAULT_TRACK] = [];
+    }
+    return merged;
+  }
+
+  function mergeProgressData(localData, remoteData) {
+    const localObj =
+      localData && typeof localData === 'object' && !Array.isArray(localData) ? localData : {};
+    const remoteObj =
+      remoteData && typeof remoteData === 'object' && !Array.isArray(remoteData) ? remoteData : {};
+
+    return {
+      completed: mergeTrackMaps(localObj.completed, remoteObj.completed, LESSON_ID_RE),
+      challenges: mergeTrackMaps(localObj.challenges, remoteObj.challenges, CARD_ID_RE),
+      completedCards: sanitizeIdList(
+        [
+          ...sanitizeIdList(localObj.completedCards, CARD_ID_RE),
+          ...sanitizeIdList(remoteObj.completedCards, CARD_ID_RE),
+        ],
+        CARD_ID_RE
+      ),
+    };
+  }
+
+  function areSortedListsEqual(a, b) {
+    const left = Array.isArray(a) ? a.slice().sort() : [];
+    const right = Array.isArray(b) ? b.slice().sort() : [];
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i += 1) {
+      if (left[i] !== right[i]) return false;
+    }
+    return true;
+  }
+
+  function areTrackMapsEqual(a, b) {
+    const left = a || {};
+    const right = b || {};
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    for (const k of keys) {
+      if (!areSortedListsEqual(left[k] || [], right[k] || [])) return false;
+    }
+    return true;
+  }
+
+  function areProgressPayloadsEqual(a, b) {
+    const left = mergeProgressData(a, {});
+    const right = mergeProgressData(b, {});
+    return (
+      areTrackMapsEqual(left.completed, right.completed) &&
+      areTrackMapsEqual(left.challenges, right.challenges) &&
+      areSortedListsEqual(left.completedCards, right.completedCards)
+    );
+  }
+
+  function exportLocalProgress() {
+    return {
+      completed: loadState().completed,
+      challenges: loadChallengeState(),
+      completedCards: loadCompletedCardsList(),
+    };
+  }
+
+  function applyMergedProgress(merged) {
+    const clean = mergeProgressData(merged, {});
+    const currentState = loadState();
+    saveState({ anon_id: currentState.anon_id, completed: clean.completed });
+    saveChallengeState(clean.challenges);
+    saveCompletedCardsList(clean.completedCards);
+    return clean;
+  }
+
+  async function pushCloudProgress() {
+    if (!TPT.auth || typeof TPT.auth.isLoggedIn !== 'function' || !TPT.auth.isLoggedIn()) {
+      return false;
+    }
+    const user = typeof TPT.auth.getUser === 'function' ? TPT.auth.getUser() : null;
+    if (!user || !user.id || typeof TPT.auth.getClient !== 'function') return false;
+
+    try {
+      const client = await TPT.auth.getClient();
+      const { error } = await client.from('user_progress').upsert(
+        {
+          user_id: user.id,
+          data: exportLocalProgress(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+      if (error) {
+        pendingRetry = true;
+        return false;
+      }
+      pendingRetry = false;
+      return true;
+    } catch (_) {
+      pendingRetry = true;
+      return false;
+    }
+  }
+
+  function scheduleCloudSync() {
+    if (suppressSchedule) return;
+    if (!TPT.auth || typeof TPT.auth.isLoggedIn !== 'function' || !TPT.auth.isLoggedIn()) {
+      return;
+    }
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      pushCloudProgress();
+    }, SYNC_DEBOUNCE_MS);
+  }
+
+  async function syncWithCloud() {
+    if (!TPT.auth || typeof TPT.auth.isLoggedIn !== 'function' || !TPT.auth.isLoggedIn()) {
+      return null;
+    }
+    const user = typeof TPT.auth.getUser === 'function' ? TPT.auth.getUser() : null;
+    if (!user || !user.id || typeof TPT.auth.getClient !== 'function') return null;
+
+    try {
+      const client = await TPT.auth.getClient();
+      const { data, error } = await client
+        .from('user_progress')
+        .select('data')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        pendingRetry = true;
+        return null;
+      }
+
+      const local = exportLocalProgress();
+      const remoteRaw = data && data.data ? data.data : {};
+      const merged = mergeProgressData(local, remoteRaw);
+      const localChanged = !areProgressPayloadsEqual(local, merged);
+      const remoteChanged = !data || !areProgressPayloadsEqual(remoteRaw, merged);
+
+      if (localChanged) {
+        suppressSchedule = true;
+        try {
+          applyMergedProgress(merged);
+        } finally {
+          suppressSchedule = false;
+        }
+        notifyListeners({ type: 'sync', progress: merged });
+      }
+
+      if (remoteChanged) {
+        await pushCloudProgress();
+      } else {
+        pendingRetry = false;
+      }
+
+      return merged;
+    } catch (_) {
+      pendingRetry = true;
+      return null;
+    }
+  }
+
+  function initCloudSync() {
+    if (cloudInitialized) return;
+    cloudInitialized = true;
+
+    onChange((evt) => {
+      if (!evt || evt.type !== 'sync') {
+        scheduleCloudSync();
+      }
+    });
+
+    if (TPT.auth && typeof TPT.auth.onChange === 'function') {
+      TPT.auth.onChange((user) => {
+        if (user) {
+          syncWithCloud();
+        } else {
+          if (syncTimer) {
+            clearTimeout(syncTimer);
+            syncTimer = null;
+          }
+          pendingRetry = false;
+        }
+      });
+      if (typeof TPT.auth.isLoggedIn === 'function' && TPT.auth.isLoggedIn()) {
+        syncWithCloud();
+      }
+    }
+
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('online', () => {
+        if (
+          pendingRetry &&
+          TPT.auth &&
+          typeof TPT.auth.isLoggedIn === 'function' &&
+          TPT.auth.isLoggedIn()
+        ) {
+          pushCloudProgress();
+        }
+      });
+    }
+  }
+
   TPT.progress = {
     STORAGE_KEY,
     CHALLENGE_STORAGE_KEY,
+    COMPLETED_CARDS_KEY,
     DEFAULT_TRACK,
     ANON_ID_RE,
     getAnonId,
@@ -366,6 +603,13 @@
     setChallengeCompleted,
     getChallengeStats,
     getNextIncompleteLesson,
+    mergeProgressData,
+    exportLocalProgress,
+    applyMergedProgress,
+    pushCloudProgress,
+    scheduleCloudSync,
+    syncWithCloud,
+    initCloudSync,
     onChange,
   };
 

@@ -149,15 +149,24 @@
     });
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_DONE_KEY) || '[]');
-    if (Array.isArray(saved)) completedCards = new Set(saved);
-  } catch (_) {}
+  function loadCompletedCards() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_DONE_KEY) || '[]');
+      completedCards = Array.isArray(saved) ? new Set(saved) : new Set();
+    } catch (_) {
+      completedCards = new Set();
+    }
+  }
+
+  loadCompletedCards();
 
   function saveCompleted() {
     try {
       localStorage.setItem(STORAGE_DONE_KEY, JSON.stringify([...completedCards]));
     } catch (_) {}
+    if (TPT.progress && typeof TPT.progress.scheduleCloudSync === 'function') {
+      TPT.progress.scheduleCloudSync();
+    }
   }
 
   /* ---------- Toast (aviso rápido na parte inferior) ---------- */
@@ -1778,6 +1787,20 @@
       });
     }
     if (TPT.theme) TPT.theme.init();
+    if (TPT.auth) TPT.auth.init();
+    if (TPT.progress) {
+      if (typeof TPT.progress.onChange === 'function') {
+        TPT.progress.onChange((evt) => {
+          if (evt && evt.type === 'sync') {
+            loadCompletedCards();
+            renderAulasView();
+          }
+        });
+      }
+      if (typeof TPT.progress.initCloudSync === 'function') {
+        TPT.progress.initCloudSync();
+      }
+    }
     if (TPT.playground) TPT.playground.init();
     if (TPT.certificate) TPT.certificate.init();
     if (TPT.issues) TPT.issues.init(showToast);

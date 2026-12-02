@@ -203,7 +203,7 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
       expect(rendered).toContain('José Carlos Pereira');
       expect(rendered).toContain(item.trackTitle);
       expect(rendered).toContain(item.hoursText);
-      expect(rendered).toContain('lucascomercialk-arch.github.io/tecnologia-para-todos');
+      expect(rendered).toContain('tecnologia-para-todos.lucascomercialk.workers.dev');
       expect(rendered).toContain('Lucas Rafael Kammer');
       expect(rendered).toContain(item.role);
     }
@@ -235,5 +235,59 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
     expect(okRes.ok).toBe(true);
     expect(okRes.filename).toBe('certificado-python-tecnologia-para-todos.png');
     expect(okRes.dataUrl).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('pré-preenche o nome da conta logada ao abrir o modal sem sobrescrever texto digitado', () => {
+    const { windowObj, mockCanvas } = loadCertContext();
+    const progress = windowObj.TPT.progress;
+    const cert = windowObj.TPT.certificate;
+
+    for (const lesson of windowObj.TPT_LESSONS) {
+      progress.setLessonCompleted(lesson.id, true, 'python');
+    }
+
+    const nameInput = { value: '', focus() {} };
+    const counterEl = { textContent: '' };
+    const modalEl = {
+      hidden: true,
+      querySelector() {
+        return null;
+      },
+    };
+    const formEl = {
+      querySelector() {
+        return null;
+      },
+    };
+
+    windowObj.document.getElementById = (id) => {
+      if (id === 'certificate-modal') return modalEl;
+      if (id === 'cert-student-name') return nameInput;
+      if (id === 'cert-name-count') return counterEl;
+      if (id === 'cert-canvas') return mockCanvas;
+      if (id === 'cert-form') return formEl;
+      return null;
+    };
+
+    let displayName = 'Maria Fernanda';
+    windowObj.TPT.auth = {
+      getDisplayName: () => displayName,
+    };
+
+    expect(cert.openModal('python')).toBe(true);
+    expect(nameInput.value).toBe('Maria Fernanda');
+    expect(counterEl.textContent).toBe('14/80');
+
+    // Não sobrescreve quando o aluno já digitou outro nome
+    nameInput.value = 'Carlos Alberto';
+    displayName = 'Outro Nome';
+    cert.openModal('python');
+    expect(nameInput.value).toBe('Carlos Alberto');
+
+    // Nome inválido na conta (ex.: caracteres não permitidos) não é pré-preenchido
+    nameInput.value = '';
+    displayName = 'User123!@#';
+    cert.openModal('python');
+    expect(nameInput.value).toBe('');
   });
 });

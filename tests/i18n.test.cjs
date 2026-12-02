@@ -337,6 +337,8 @@ async function main() {
       'js/theme.js',
       'js/i18n.js',
       'js/tasks-api.js',
+      'js/supabase-config.js',
+      'js/auth.js',
       'js/pyodide-worker.js',
       'js/inline-glossary.js',
     ];
@@ -406,6 +408,8 @@ async function main() {
       'js/issues.js',
       'js/theme.js',
       'js/tasks-api.js',
+      'js/supabase-config.js',
+      'js/auth.js',
       'js/pyodide-worker.js',
       'js/inline-glossary.js',
     ];
@@ -649,8 +653,8 @@ async function main() {
     }
   });
 
-  await runTest('9. Anti-XSS static check on js/init-prefs.js, js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, js/glossary-filter.js, and js/inline-glossary.js', () => {
-    for (const file of ['js/init-prefs.js', 'js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/glossary-filter.js', 'js/inline-glossary.js']) {
+  await runTest('9. Anti-XSS static check on js/init-prefs.js, js/i18n.js, js/issues.js, js/progress.js, js/certificate.js, js/telemetry.js, js/glossary-filter.js, js/inline-glossary.js, js/supabase-config.js, and js/auth.js', () => {
+    for (const file of ['js/init-prefs.js', 'js/i18n.js', 'js/issues.js', 'js/progress.js', 'js/certificate.js', 'js/telemetry.js', 'js/glossary-filter.js', 'js/inline-glossary.js', 'js/supabase-config.js', 'js/auth.js']) {
       const stripped = stripJsComments(readRepoFile(file));
       assert.equal(
         /(innerHTML|outerHTML|insertAdjacentHTML)/.test(stripped),

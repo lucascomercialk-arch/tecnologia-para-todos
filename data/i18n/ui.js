@@ -563,6 +563,41 @@
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python roda 100% no seu navegador (Pyodide + WebAssembly).',
       },
+      auth: {
+        fallbackName: 'Aluno',
+        loginBtn: 'Entrar',
+        loginAria: 'Entrar na conta (opcional)',
+        logoutBtn: 'Sair',
+        logoutAria: 'Sair da conta',
+        modalTitle: 'Entrar na plataforma',
+        modalSubtitle:
+          'Opcional: entre para salvar seu progresso e certificado na nuvem entre dispositivos.',
+        closeAria: 'Fechar janela de login',
+        googleBtn: 'Continuar com Google',
+        divider: 'ou com seu e-mail',
+        emailLabel: 'E-mail',
+        emailPlaceholder: 'voce@exemplo.com',
+        emailSubmitBtn: 'Enviar link de acesso',
+        emailHint:
+          'Enviaremos um link mágico sem senha para o seu e-mail. Você também pode estudar sem conta.',
+        status: {
+          sending: 'Enviando…',
+          redirecting: 'Abrindo login com Google…',
+          emailSent: 'Link de acesso enviado para {email}. Confira sua caixa de entrada (e spam).',
+        },
+        errors: {
+          invalidEmail: 'Digite um endereço de e-mail válido.',
+          unavailable:
+            'Serviço de login indisponível offline no momento. Você pode continuar estudando normalmente.',
+          googleFailed: 'Não foi possível iniciar o login com Google. Tente novamente.',
+          emailFailed: 'Não foi possível enviar o link para este e-mail. Tente novamente em instantes.',
+          rateLimit: 'Muitas tentativas em sequência. Aguarde alguns minutos antes de tentar novamente.',
+        },
+        toasts: {
+          signedIn: '✅ Bem-vindo(a), {name}! Progresso sincronizado.',
+          signedOut: 'Você saiu da conta. Seu progresso local foi mantido.',
+        },
+      },
     },
 
     /* =======================================================
@@ -1121,6 +1156,41 @@
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python se ejecuta 100% en tu navegador (Pyodide + WebAssembly).',
       },
+      auth: {
+        fallbackName: 'Estudiante',
+        loginBtn: 'Iniciar sesión',
+        loginAria: 'Iniciar sesión en la cuenta (opcional)',
+        logoutBtn: 'Salir',
+        logoutAria: 'Cerrar sesión',
+        modalTitle: 'Iniciar sesión en la plataforma',
+        modalSubtitle:
+          'Opcional: inicia sesión para guardar tu progreso y certificado en la nube entre dispositivos.',
+        closeAria: 'Cerrar ventana de inicio de sesión',
+        googleBtn: 'Continuar con Google',
+        divider: 'o con tu correo',
+        emailLabel: 'Correo electrónico',
+        emailPlaceholder: 'tu@ejemplo.com',
+        emailSubmitBtn: 'Enviar enlace de acceso',
+        emailHint:
+          'Enviaremos un enlace mágico sin contraseña a tu correo. También puedes estudiar sin cuenta.',
+        status: {
+          sending: 'Enviando…',
+          redirecting: 'Abriendo inicio con Google…',
+          emailSent: 'Enlace enviado a {email}. Revisa tu bandeja de entrada (y spam).',
+        },
+        errors: {
+          invalidEmail: 'Ingresa una dirección de correo válida.',
+          unavailable:
+            'Servicio de inicio no disponible sin conexión en este momento. Puedes seguir estudiando normalmente.',
+          googleFailed: 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
+          emailFailed: 'No se pudo enviar el enlace a este correo. Inténtalo en unos instantes.',
+          rateLimit: 'Demasiados intentos seguidos. Espera unos minutos antes de intentarlo de nuevo.',
+        },
+        toasts: {
+          signedIn: '✅ ¡Bienvenido(a), {name}! Progreso sincronizado.',
+          signedOut: 'Cerraste sesión. Tu progreso local se mantuvo.',
+        },
+      },
     },
 
     /* =======================================================
@@ -1678,6 +1748,41 @@
         project: 'Tecnologia para Todos',
         city: 'Jaraguá do Sul (SC)',
         pyodideNote: 'Python runs 100% in your browser (Pyodide + WebAssembly).',
+      },
+      auth: {
+        fallbackName: 'Student',
+        loginBtn: 'Sign in',
+        loginAria: 'Sign in to account (optional)',
+        logoutBtn: 'Sign out',
+        logoutAria: 'Sign out of account',
+        modalTitle: 'Sign in to the platform',
+        modalSubtitle:
+          'Optional: sign in to save your progress and certificate in the cloud across devices.',
+        closeAria: 'Close sign-in dialog',
+        googleBtn: 'Continue with Google',
+        divider: 'or with your email',
+        emailLabel: 'Email',
+        emailPlaceholder: 'you@example.com',
+        emailSubmitBtn: 'Send sign-in link',
+        emailHint:
+          'We will send a passwordless magic link to your email. You can also study without an account.',
+        status: {
+          sending: 'Sending…',
+          redirecting: 'Opening Google sign-in…',
+          emailSent: 'Sign-in link sent to {email}. Check your inbox (and spam).',
+        },
+        errors: {
+          invalidEmail: 'Enter a valid email address.',
+          unavailable:
+            'Sign-in service is unavailable offline right now. You can keep studying normally.',
+          googleFailed: 'Could not start Google sign-in. Please try again.',
+          emailFailed: 'Could not send the sign-in link to this email. Please try again shortly.',
+          rateLimit: 'Too many attempts in a row. Please wait a few minutes before trying again.',
+        },
+        toasts: {
+          signedIn: '✅ Welcome, {name}! Progress synced.',
+          signedOut: 'Signed out. Your local progress was kept.',
+        },
       },
     },
   };

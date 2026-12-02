@@ -2,7 +2,7 @@
 
 > **Aprenda programação do zero, sem complicação e direto no navegador.**
 
-🔗 **Acesse a plataforma online:** [lucascomercialk-arch.github.io/tecnologia-para-todos](https://lucascomercialk-arch.github.io/tecnologia-para-todos/#inicio)
+🔗 **Acesse a plataforma online:** [tecnologia-para-todos.lucascomercialk.workers.dev](https://tecnologia-para-todos.lucascomercialk.workers.dev/#inicio)
 
 Uma plataforma educacional gratuita, aberta e sem atritos técnicos, criada para tornar o ensino de lógica e programação acessível para iniciantes — sem a necessidade de instalar editores pesados, configurar ambientes ou lidar com telas complexas.
 
@@ -42,7 +42,8 @@ A partir dessa vivência, decidi construir esta plataforma web: um espaço visua
 * **Interpretador Python Client-Side:** [Pyodide (WebAssembly)](https://pyodide.org/)
 * **Backend opcional de Tasks (`tpt-tasks-api/`):** Python 3, FastAPI, Uvicorn, SQLite (`WAL`) e integração com GitHub Issues — veja [tpt-tasks-api/README.md](tpt-tasks-api/README.md) para deploy no servidor Linux.
 * **Testes automatizados e CI:** suíte de internacionalização ([tests/i18n.test.cjs](tests/i18n.test.cjs)), testes unitários com **Vitest** ([tests/unit/](tests/unit/)) e testes E2E cross-browser/mobile com **Playwright** ([tests/e2e/](tests/e2e/)), integrados ao GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
-* **Hospedagem:** GitHub Pages
+* **Hospedagem:** Cloudflare (Workers / Pages) com cabeçalhos HTTP de segurança (`_headers`)
+* **Autenticação opcional (nuvem):** Supabase Auth (Google e e-mail) + Postgres com RLS para sincronizar progresso entre dispositivos
 
 ---
 
@@ -81,4 +82,4 @@ Estudante de Desenvolvimento de Software • Jaraguá do Sul, SC
 
 ---
 
-*Projeto aberto para fins educacionais. Acesse [lucascomercialk-arch.github.io/tecnologia-para-todos](https://lucascomercialk-arch.github.io/tecnologia-para-todos/#inicio), explore e compartilhe com quem está dando os primeiros passos na programação!*
+*Projeto aberto para fins educacionais. Acesse [tecnologia-para-todos.lucascomercialk.workers.dev](https://tecnologia-para-todos.lucascomercialk.workers.dev/#inicio), explore e compartilhe com quem está dando os primeiros passos na programação!*

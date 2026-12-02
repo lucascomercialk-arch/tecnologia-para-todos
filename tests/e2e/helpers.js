@@ -180,6 +180,10 @@ window.TPT_pyWorkerMain = function TPT_pyWorkerMain() {
 async function setupOfflineSafeRoutes(page, { mockWorker = true } = {}) {
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
   await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/monaco-editor[@/]/, (route) => route.abort());
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[@/]/, (route) =>
+    route.abort()
+  );
+  await page.route(/^https:\/\/[a-z0-9-]+\.supabase\.co\//, (route) => route.abort());
   await page.route(/^https:\/\/cdn\.tailwindcss\.com/, (route) =>
     route.fulfill({
       status: 200,
