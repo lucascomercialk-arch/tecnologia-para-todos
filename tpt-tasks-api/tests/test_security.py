@@ -116,19 +116,20 @@ def test_production_cors_and_disabled_openapi_docs(tmp_path: Path) -> None:
     assert client.get("/redoc").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 
-    # Origem de produção permitida
-    ok_cors = client.options(
-        "/api/tasks",
-        headers={
-            "Origin": "https://lucascomercialk-arch.github.io",
-            "Access-Control-Request-Method": "GET",
-        },
-    )
-    assert ok_cors.status_code == 200
-    assert (
-        ok_cors.headers.get("access-control-allow-origin")
-        == "https://lucascomercialk-arch.github.io"
-    )
+    # Origens de produção permitidas
+    for prod_origin in (
+        "https://tecnologia-para-todos.lucascomercialk.workers.dev",
+        "https://lucascomercialk-arch.github.io",
+    ):
+        ok_cors = client.options(
+            "/api/tasks",
+            headers={
+                "Origin": prod_origin,
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert ok_cors.status_code == 200
+        assert ok_cors.headers.get("access-control-allow-origin") == prod_origin
 
     # Localhost e origem desconhecida bloqueados no CORS de produção
     for blocked_origin in ("http://localhost:5500", "https://evil.example.com"):

@@ -20,7 +20,10 @@ BASE_DIR = Path(__file__).resolve().parent
 ALLOWED_APP_ENVS = ("development", "production", "test")
 ALLOWED_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
-PROD_CORS_ORIGINS: tuple[str, ...] = ("https://lucascomercialk-arch.github.io",)
+PROD_CORS_ORIGINS: tuple[str, ...] = (
+    "https://tecnologia-para-todos.lucascomercialk.workers.dev",
+    "https://lucascomercialk-arch.github.io",
+)
 DEV_CORS_ORIGINS: tuple[str, ...] = (
     "http://localhost:5500",
     "http://127.0.0.1:5500",
