@@ -18,7 +18,7 @@
   const SUPPORTED_CERT_LANGS = ['pt', 'es', 'en'];
   const MIN_NAME_LEN = 3;
   const MAX_NAME_LEN = 80;
-  const STORAGE_TERMS_KEY = 'tpt_cert_terms_acceptance';
+  const STORAGE_TERMS_KEY = 'tpt_terms_acceptance_log';
   const TERMS_VERSION = '1.0';
   const MAX_TERMS_RECORDS = 50;
 
@@ -52,9 +52,13 @@
     return t(key, vars);
   }
 
-  function normalizeCertLang(raw) {
+  function normalizeLocaleCode(raw) {
     const cleaned = String(raw || '').trim().toLowerCase();
     return SUPPORTED_CERT_LANGS.includes(cleaned) ? cleaned : 'pt';
+  }
+
+  function normalizeCertLang(raw) {
+    return normalizeLocaleCode(raw);
   }
 
   function normalizeTrack(raw) {
@@ -481,7 +485,20 @@
     if (!randHex) {
       randHex = issuanceCounter.toString(36).padStart(4, '0');
     }
-    return `cert_${Date.now().toString(36)}_${randHex}`;
+    return `iss_${Date.now().toString(36)}_${randHex}`;
+  }
+
+  function sanitizeAcceptanceRecord(item) {
+    if (!item || typeof item !== 'object') return null;
+    return {
+      issuanceId: String(item.issuanceId || ''),
+      anonId: item.anonId ? String(item.anonId) : null,
+      track: normalizeTrack(item.track),
+      lang: normalizeLocaleCode(item.lang),
+      termsVersion: String(item.termsVersion || TERMS_VERSION),
+      accepted: Boolean(item.accepted),
+      acceptedAt: String(item.acceptedAt || ''),
+    };
   }
 
   function getTermsAcceptances(trackFilter) {
@@ -491,9 +508,10 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      if (!trackFilter) return parsed.slice();
+      const records = parsed.map(sanitizeAcceptanceRecord).filter(Boolean);
+      if (!trackFilter) return records;
       const target = normalizeTrack(trackFilter);
-      return parsed.filter((item) => item && normalizeTrack(item.track) === target);
+      return records.filter((item) => item.track === target);
     } catch (_) {
       return [];
     }
@@ -505,16 +523,11 @@
       TPT.progress && typeof TPT.progress.getAnonId === 'function'
         ? TPT.progress.getAnonId()
         : null;
-    const authUser =
-      TPT.auth && typeof TPT.auth.getUser === 'function' ? TPT.auth.getUser() : null;
     const record = {
       issuanceId: buildIssuanceId(),
       anonId: anonId || null,
-      userId: authUser && authUser.id ? authUser.id : null,
-      studentName: String(info.studentName || ''),
       track: normalizeTrack(info.track),
-      lang: normalizeCertLang(info.lang),
-      filename: String(info.filename || ''),
+      lang: normalizeLocaleCode(info.lang),
       termsVersion: TERMS_VERSION,
       accepted: true,
       acceptedAt: info.acceptedAt || new Date().toISOString(),
@@ -534,7 +547,7 @@
   function generateAndDownload(options) {
     const opts = options || {};
     const track = normalizeTrack(opts.track || activeTrack);
-    const certLang = normalizeCertLang(opts.lang);
+    const langCode = normalizeLocaleCode(opts.lang);
 
     if (!opts.skipCompletionCheck && !isTrackComplete(track)) {
       notify(t('certificate.lockedToast'));
@@ -570,7 +583,7 @@
       renderCertificateToCanvas(canvas, {
         studentName: nameCheck.value,
         track,
-        lang: certLang,
+        lang: langCode,
         estimatedHours,
         completionDate: opts.completionDate || new Date(),
       });
@@ -579,16 +592,14 @@
       triggerPngDownload(dataUrl, filename);
 
       const termsAcceptance = recordTermsAcceptance({
-        studentName: nameCheck.value,
         track,
-        lang: certLang,
-        filename,
+        lang: langCode,
       });
 
       if (TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
         TPT.telemetry.trackEvent('certificate_issued', {
           track,
-          lang: certLang,
+          lang: langCode,
         });
       }
 
@@ -597,7 +608,7 @@
         dataUrl,
         filename,
         studentName: nameCheck.value,
-        lang: certLang,
+        lang: langCode,
         track,
         termsAcceptance,
       };

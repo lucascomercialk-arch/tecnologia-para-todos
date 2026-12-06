@@ -89,7 +89,7 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     await expect(page.locator('#cert-form-error')).toBeVisible();
     await expect(page.locator('#cert-form-error')).toContainText('Termos de Uso');
     await expect(page.locator('#certificate-modal')).toBeVisible();
-    const acceptancesBefore = await page.evaluate(() => localStorage.getItem('tpt_cert_terms_acceptance'));
+    const acceptancesBefore = await page.evaluate(() => localStorage.getItem('tpt_terms_acceptance_log'));
     expect(acceptancesBefore).toBeNull();
 
     // Emite certificado válido em PT, ES e EN (incluindo nome extenso de 78 chars)
@@ -121,19 +121,17 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     }
 
     const storedAcceptances = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('tpt_cert_terms_acceptance') || '[]')
+      JSON.parse(localStorage.getItem('tpt_terms_acceptance_log') || '[]')
     );
     expect(storedAcceptances).toHaveLength(3);
-    expect(storedAcceptances.map((r) => r.studentName)).toEqual([
-      'Ana Clara da Silva',
-      'María José Peña López',
-      'Alexandrina Constantina Montgomery-Fitzwilliam of Jaraguá do Sul Catarina',
-    ]);
+    expect(storedAcceptances.map((r) => r.lang)).toEqual(['pt', 'es', 'en']);
     for (const rec of storedAcceptances) {
       expect(rec.track).toBe('python');
       expect(rec.termsVersion).toBe('1.0');
       expect(rec.accepted).toBe(true);
-      expect(rec.issuanceId).toMatch(/^cert_/);
+      expect(rec.studentName).toBeUndefined();
+      expect(rec.issuanceId).toMatch(/^iss_/);
+      expect(rec.anonId).toMatch(/^usr_[a-f0-9]{8,16}$/);
       expect(Number.isNaN(Date.parse(rec.acceptedAt))).toBe(false);
     }
 

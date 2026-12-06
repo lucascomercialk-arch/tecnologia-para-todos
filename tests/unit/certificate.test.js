@@ -264,14 +264,13 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
     expect(okRes.filename).toBe('certificado-python-tecnologia-para-todos.png');
     expect(okRes.dataUrl).toMatch(/^data:image\/png;base64,/);
     expect(okRes.termsAcceptance).toMatchObject({
-      studentName: 'Maria Silva',
       track: 'python',
       lang: 'en',
-      filename: 'certificado-python-tecnologia-para-todos.png',
       termsVersion: cert.TERMS_VERSION,
       accepted: true,
     });
-    expect(okRes.termsAcceptance.issuanceId).toMatch(/^cert_/);
+    expect(okRes.termsAcceptance.studentName).toBeUndefined();
+    expect(okRes.termsAcceptance.issuanceId).toMatch(/^iss_/);
     expect(okRes.termsAcceptance.anonId).toMatch(/^usr_[a-f0-9]{8,16}$/);
     expect(Number.isNaN(Date.parse(okRes.termsAcceptance.acceptedAt))).toBe(false);
 
