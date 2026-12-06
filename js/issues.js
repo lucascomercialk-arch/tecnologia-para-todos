@@ -541,6 +541,7 @@
         className: 'px-3 py-1.5 rounded-xl bg-creme hover:bg-creme-200 border border-navy/10 text-xs font-extrabold text-navy transition',
       });
       editBtn.addEventListener('click', () => {
+        clearTimeout(bgRefreshTimer);
         editingTaskId = item.id;
         renderList();
       });
@@ -723,7 +724,7 @@
           await loadTasksFromApi();
           clearTimeout(bgRefreshTimer);
           bgRefreshTimer = setTimeout(() => {
-            loadTasksFromApi();
+            if (!editingTaskId) loadTasksFromApi();
           }, 2500);
         }
       });

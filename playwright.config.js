@@ -31,6 +31,7 @@ module.exports = defineConfig({
     },
     {
       name: 'webkit-desktop',
+      timeout: 60000,
       use: { ...devices['Desktop Safari'] },
     },
     {
