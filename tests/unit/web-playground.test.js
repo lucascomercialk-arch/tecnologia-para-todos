@@ -8,6 +8,10 @@ describe('Modo Web Sandbox & Progresso Multi-trilhas', () => {
       'js/highlight.js',
       'data/i18n/ui.js',
       'js/i18n.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
       'js/playground.js',
     ]);
     windowObj.TPT.i18n.init();
