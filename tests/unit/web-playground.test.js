@@ -8,6 +8,10 @@ describe('Modo Web Sandbox & Progresso Multi-trilhas', () => {
       'js/highlight.js',
       'data/i18n/ui.js',
       'js/i18n.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
       'js/playground.js',
     ]);
     windowObj.TPT.i18n.init();
@@ -23,6 +27,42 @@ describe('Modo Web Sandbox & Progresso Multi-trilhas', () => {
     expect(doc.toLowerCase()).not.toContain('<script>');
     expect(doc.toLowerCase()).not.toContain('onclick=');
     expect(doc.toLowerCase()).not.toContain('javascript:');
+  });
+
+  it('buildWebDocument neutraliza scripts com espaços, tags aninhadas, handlers sem aspas e preserva HTML seguro', () => {
+    const { windowObj } = createBrowserContext([
+      'js/highlight.js',
+      'data/i18n/ui.js',
+      'js/i18n.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
+      'js/playground.js',
+    ]);
+    windowObj.TPT.i18n.init();
+
+    const doc = windowObj.TPT.playground.buildWebDocument(
+      '<p>Inicio</p><script>alert(1)</script ><scr<script>ipt>alert(2)</script><img src=x onerror=alert(3)><img src="data:image/svg+xml,%3Csvg/%3E" alt="ok"><div onclick=\'x()\' onload="y()">Oi</div><a href="  JaVaScRiPt:alert(4)" class="btn">Unsafe</a><a href="vbscript:msgbox(1)">VB</a><a href="data:text/html,<h1>x</h1>">Data</a><a href="https://example.com" class="btn">Ok</a>',
+      'body { color: red; }</style><script>alert(5)</script>'
+    );
+
+    const lower = doc.toLowerCase();
+    expect(lower).not.toContain('<script');
+    expect(lower).not.toContain('</script');
+    expect(lower).not.toContain('onerror');
+    expect(lower).not.toContain('onclick');
+    expect(lower).not.toContain('onload');
+    expect(lower).not.toContain('javascript:');
+    expect(lower).not.toContain('vbscript:');
+    expect(lower).not.toContain('data:text/html');
+    expect(doc).toContain('<p>Inicio</p>');
+    expect(doc).toContain('<img src="data:image/svg+xml,%3Csvg/%3E" alt="ok">');
+    expect(doc).toContain('<a href="#" class="btn">Unsafe</a>');
+    expect(doc).toContain('<a href="#">VB</a>');
+    expect(doc).toContain('<a href="#">Data</a>');
+    expect(doc).toContain('<a href="https://example.com" class="btn">Ok</a>');
+    expect(doc).toContain('body { color: red; }');
   });
 
   it('persiste progresso independente para logic, python e html_css sem perder histórico anterior', () => {

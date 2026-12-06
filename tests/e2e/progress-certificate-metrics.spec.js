@@ -119,9 +119,12 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     await expect.poll(async () => (await metricsMock.getEvents()).some((e) => e.event_type === 'tab_view' && e.meta.tab === 'aulas')).toBe(true);
     await page.click('[data-open-track="python"]');
 
-    await page.click('#lesson-complete-btn'); // marca concluída -> envia
-    await page.click('#lesson-complete-btn'); // desmarca
-    await page.click('#lesson-complete-btn'); // marca novamente em <1s -> bloqueado pelo debounce
+    await expect(page.locator('#lesson-complete-btn')).toBeVisible();
+    await page.evaluate(() => {
+      document.getElementById('lesson-complete-btn').click(); // marca concluída -> envia
+      document.getElementById('lesson-complete-btn').click(); // desmarca
+      document.getElementById('lesson-complete-btn').click(); // marca novamente em <1s -> bloqueado pelo debounce
+    });
 
     await expect.poll(async () => (await metricsMock.getEvents()).filter((e) => e.event_type === 'lesson_completed').length).toBe(1);
 
