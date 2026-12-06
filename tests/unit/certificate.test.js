@@ -226,15 +226,59 @@ describe('js/certificate.js — validação de nome e renderização Canvas', ()
       progress.setLessonCompleted(lesson.id, true, 'python');
     }
 
-    const okRes = cert.generateAndDownload({
+    const missingTermsRes = cert.generateAndDownload({
       studentName: 'Maria Silva',
       track: 'python',
       lang: 'en',
       canvas: mockCanvas,
     });
+    expect(missingTermsRes).toEqual({
+      ok: false,
+      reason: 'terms',
+      errorKey: 'certificate.errors.termsRequired',
+    });
+    expect(cert.getTermsAcceptances()).toEqual([]);
+
+    const falseTermsRes = cert.generateAndDownload({
+      studentName: 'Maria Silva',
+      track: 'python',
+      lang: 'en',
+      termsAccepted: false,
+      canvas: mockCanvas,
+    });
+    expect(falseTermsRes).toEqual({
+      ok: false,
+      reason: 'terms',
+      errorKey: 'certificate.errors.termsRequired',
+    });
+    expect(cert.getTermsAcceptances()).toEqual([]);
+
+    const okRes = cert.generateAndDownload({
+      studentName: 'Maria Silva',
+      track: 'python',
+      lang: 'en',
+      termsAccepted: true,
+      canvas: mockCanvas,
+    });
     expect(okRes.ok).toBe(true);
     expect(okRes.filename).toBe('certificado-python-tecnologia-para-todos.png');
     expect(okRes.dataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(okRes.termsAcceptance).toMatchObject({
+      studentName: 'Maria Silva',
+      track: 'python',
+      lang: 'en',
+      filename: 'certificado-python-tecnologia-para-todos.png',
+      termsVersion: cert.TERMS_VERSION,
+      accepted: true,
+    });
+    expect(okRes.termsAcceptance.issuanceId).toMatch(/^cert_/);
+    expect(okRes.termsAcceptance.anonId).toMatch(/^usr_[a-f0-9]{8,16}$/);
+    expect(Number.isNaN(Date.parse(okRes.termsAcceptance.acceptedAt))).toBe(false);
+
+    const storedAll = cert.getTermsAcceptances();
+    expect(storedAll).toHaveLength(1);
+    expect(cert.getTermsAcceptances('python')).toHaveLength(1);
+    expect(cert.getTermsAcceptances('logic')).toHaveLength(0);
   });
 
   it('pré-preenche o nome da conta logada ao abrir o modal sem sobrescrever texto digitado', () => {

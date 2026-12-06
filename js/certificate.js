@@ -18,6 +18,9 @@
   const SUPPORTED_CERT_LANGS = ['pt', 'es', 'en'];
   const MIN_NAME_LEN = 3;
   const MAX_NAME_LEN = 80;
+  const STORAGE_TERMS_KEY = 'tpt_cert_terms_acceptance';
+  const TERMS_VERSION = '1.0';
+  const MAX_TERMS_RECORDS = 50;
 
   // Apenas letras latinas (ASCII + acentos), espaços, hífen e apóstrofo
   const CONTROL_CHARS_RE = /[\x00-\x1F\x7F]/;
@@ -35,6 +38,7 @@
   let activeTrack = 'python';
   let lastTriggerEl = null;
   let initialized = false;
+  let issuanceCounter = 0;
 
   function t(key, vars) {
     return TPT.i18n && typeof TPT.i18n.t === 'function' ? TPT.i18n.t(key, vars) : key;
@@ -463,6 +467,70 @@
     document.body.removeChild(link);
   }
 
+  function buildIssuanceId() {
+    issuanceCounter += 1;
+    let randHex = '';
+    try {
+      const cryptoApi = root && root.crypto;
+      if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+        const bytes = new Uint8Array(4);
+        cryptoApi.getRandomValues(bytes);
+        randHex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (_) {}
+    if (!randHex) {
+      randHex = issuanceCounter.toString(36).padStart(4, '0');
+    }
+    return `cert_${Date.now().toString(36)}_${randHex}`;
+  }
+
+  function getTermsAcceptances(trackFilter) {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      const raw = localStorage.getItem(STORAGE_TERMS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      if (!trackFilter) return parsed.slice();
+      const target = normalizeTrack(trackFilter);
+      return parsed.filter((item) => item && normalizeTrack(item.track) === target);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function recordTermsAcceptance(details) {
+    const info = details || {};
+    const anonId =
+      TPT.progress && typeof TPT.progress.getAnonId === 'function'
+        ? TPT.progress.getAnonId()
+        : null;
+    const authUser =
+      TPT.auth && typeof TPT.auth.getUser === 'function' ? TPT.auth.getUser() : null;
+    const record = {
+      issuanceId: buildIssuanceId(),
+      anonId: anonId || null,
+      userId: authUser && authUser.id ? authUser.id : null,
+      studentName: String(info.studentName || ''),
+      track: normalizeTrack(info.track),
+      lang: normalizeCertLang(info.lang),
+      filename: String(info.filename || ''),
+      termsVersion: TERMS_VERSION,
+      accepted: true,
+      acceptedAt: info.acceptedAt || new Date().toISOString(),
+    };
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const list = getTermsAcceptances();
+        list.push(record);
+        const trimmed =
+          list.length > MAX_TERMS_RECORDS ? list.slice(list.length - MAX_TERMS_RECORDS) : list;
+        localStorage.setItem(STORAGE_TERMS_KEY, JSON.stringify(trimmed));
+      }
+    } catch (_) {}
+    return record;
+  }
+
   function generateAndDownload(options) {
     const opts = options || {};
     const track = normalizeTrack(opts.track || activeTrack);
@@ -476,6 +544,10 @@
     const nameCheck = validateAndSanitizeName(opts.studentName);
     if (!nameCheck.ok) {
       return { ok: false, reason: 'validation', errorKey: nameCheck.errorKey };
+    }
+
+    if (opts.termsAccepted !== true) {
+      return { ok: false, reason: 'terms', errorKey: 'certificate.errors.termsRequired' };
     }
 
     const canvas =
@@ -506,6 +578,13 @@
       const filename = `certificado-${track}-tecnologia-para-todos.png`;
       triggerPngDownload(dataUrl, filename);
 
+      const termsAcceptance = recordTermsAcceptance({
+        studentName: nameCheck.value,
+        track,
+        lang: certLang,
+        filename,
+      });
+
       if (TPT.telemetry && typeof TPT.telemetry.trackEvent === 'function') {
         TPT.telemetry.trackEvent('certificate_issued', {
           track,
@@ -520,6 +599,7 @@
         studentName: nameCheck.value,
         lang: certLang,
         track,
+        termsAcceptance,
       };
     } catch (_) {
       return {
@@ -614,6 +694,9 @@
       updateNameCounter(nameInput.value);
     }
 
+    const termsCheckbox = document.getElementById('cert-accept-terms');
+    if (termsCheckbox) termsCheckbox.checked = false;
+
     modal.hidden = false;
     updatePreview();
     if (nameInput) {
@@ -640,12 +723,19 @@
     const modal = document.getElementById('certificate-modal');
     const form = document.getElementById('cert-form');
     const nameInput = document.getElementById('cert-student-name');
+    const termsCheckbox = document.getElementById('cert-accept-terms');
 
     if (nameInput) {
       nameInput.addEventListener('input', () => {
         updateNameCounter(nameInput.value);
         showFormError('');
         updatePreview();
+      });
+    }
+
+    if (termsCheckbox) {
+      termsCheckbox.addEventListener('change', () => {
+        showFormError('');
       });
     }
 
@@ -677,18 +767,24 @@
         const rawName = nameInput ? nameInput.value : '';
         const selectedLangEl = form.querySelector('input[name="cert-lang"]:checked');
         const certLang = selectedLangEl ? selectedLangEl.value : 'pt';
+        const termsAccepted = Boolean(termsCheckbox && termsCheckbox.checked);
 
         const result = generateAndDownload({
           studentName: rawName,
           track: activeTrack,
           lang: certLang,
+          termsAccepted,
         });
 
         if (!result.ok) {
           if (result.errorKey) {
             showFormError(t(result.errorKey));
           }
-          if (nameInput) nameInput.focus();
+          if (result.reason === 'terms' && termsCheckbox) {
+            termsCheckbox.focus();
+          } else if (nameInput) {
+            nameInput.focus();
+          }
           return;
         }
 
@@ -704,9 +800,12 @@
     SUPPORTED_CERT_LANGS,
     MIN_NAME_LEN,
     MAX_NAME_LEN,
+    STORAGE_TERMS_KEY,
+    TERMS_VERSION,
     validateAndSanitizeName,
     fitTextToWidth,
     renderCertificateToCanvas,
+    getTermsAcceptances,
     generateAndDownload,
     openModal,
     closeModal,

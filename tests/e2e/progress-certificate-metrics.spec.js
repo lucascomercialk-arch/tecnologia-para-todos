@@ -74,6 +74,24 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     await expect(page.locator('#cert-form-error')).toBeVisible();
     await expect(page.locator('#cert-form-error')).toContainText('Use apenas letras');
 
+    // Permite abrir os Termos de Uso a partir do modal do certificado sem fechá-lo
+    await page.click('#cert-open-terms-btn');
+    await expect(page.locator('#legal-modal')).toBeVisible();
+    await expect(page.locator('#legal-tab-terms')).toHaveAttribute('aria-selected', 'true');
+    await page.click('#legal-modal-close');
+    await expect(page.locator('#legal-modal')).toBeHidden();
+    await expect(page.locator('#certificate-modal')).toBeVisible();
+
+    // Bloqueia emissão quando o nome é válido mas os Termos de Uso não foram aceitos
+    await page.fill('#cert-student-name', 'Ana Clara da Silva');
+    await expect(page.locator('#cert-accept-terms')).not.toBeChecked();
+    await page.click('#cert-download-btn');
+    await expect(page.locator('#cert-form-error')).toBeVisible();
+    await expect(page.locator('#cert-form-error')).toContainText('Termos de Uso');
+    await expect(page.locator('#certificate-modal')).toBeVisible();
+    const acceptancesBefore = await page.evaluate(() => localStorage.getItem('tpt_cert_terms_acceptance'));
+    expect(acceptancesBefore).toBeNull();
+
     // Emite certificado válido em PT, ES e EN (incluindo nome extenso de 78 chars)
     const scenarios = [
       { lang: 'pt', name: 'Ana Clara da Silva' },
@@ -89,6 +107,8 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
       await page.fill('#cert-student-name', sc.name);
       await page.locator(`#cert-form label.cert-lang-option:has(input[value="${sc.lang}"])`).click();
       await expect(page.locator(`#cert-form input[name="cert-lang"][value="${sc.lang}"]`)).toBeChecked();
+      await page.check('#cert-accept-terms');
+      await expect(page.locator('#cert-accept-terms')).toBeChecked();
 
       const [download] = await Promise.all([
         page.waitForEvent('download'),
@@ -98,6 +118,23 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
       const pngDataUrl = await page.evaluate(() => document.getElementById('cert-canvas').toDataURL('image/png'));
       expect(pngDataUrl).toMatch(/^data:image\/png;base64,[A-Za-z0-9+/=]{100,}$/);
       await expect(page.locator('#certificate-modal')).toBeHidden();
+    }
+
+    const storedAcceptances = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('tpt_cert_terms_acceptance') || '[]')
+    );
+    expect(storedAcceptances).toHaveLength(3);
+    expect(storedAcceptances.map((r) => r.studentName)).toEqual([
+      'Ana Clara da Silva',
+      'María José Peña López',
+      'Alexandrina Constantina Montgomery-Fitzwilliam of Jaraguá do Sul Catarina',
+    ]);
+    for (const rec of storedAcceptances) {
+      expect(rec.track).toBe('python');
+      expect(rec.termsVersion).toBe('1.0');
+      expect(rec.accepted).toBe(true);
+      expect(rec.issuanceId).toMatch(/^cert_/);
+      expect(Number.isNaN(Date.parse(rec.acceptedAt))).toBe(false);
     }
 
     expect(pageErrors).toEqual([]);
@@ -138,6 +175,7 @@ test.describe('Progresso local, certificado no Canvas e telemetria', () => {
     // Emite certificado (nome nunca deve ir para meta)
     await page.click('#open-certificate-btn');
     await page.fill('#cert-student-name', 'Lucas Rafael Kammer');
+    await page.check('#cert-accept-terms');
     const [dl] = await Promise.all([
       page.waitForEvent('download'),
       page.click('#cert-download-btn'),
