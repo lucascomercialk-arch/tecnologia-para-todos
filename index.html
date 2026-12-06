@@ -26,15 +26,15 @@
   <!-- ===================== CABEÇALHO ===================== -->
   <header class="sticky top-0 z-40 bg-creme/90 backdrop-blur border-b border-navy/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <a href="#inicio" class="flex items-center gap-3 group" data-i18n-aria-label="a11y.brandHomeLink" aria-label="Tecnologia para Todos - início">
-        <span class="w-11 h-11 rounded-2xl bg-navy grid place-items-center shadow-soft group-hover:scale-105 transition">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-2xl bg-navy grid place-items-center shadow-soft shrink-0" aria-hidden="true">
           <svg viewBox="0 0 64 64" class="w-7 h-7" aria-hidden="true"><path d="M18 22l10 10-10 10" stroke="#FACC15" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 44h14" stroke="#5EEAD4" stroke-width="6" stroke-linecap="round"/></svg>
         </span>
-        <span class="leading-tight">
-          <span class="block font-display font-extrabold text-lg sm:text-xl tracking-tight" data-i18n="header.brand">Tecnologia para Todos</span>
-          <span class="block text-xs font-semibold uppercase tracking-[0.12em] text-navy/55" data-i18n="header.subtitle">Projeto Educacional Aberto • Feito para Iniciantes</span>
-        </span>
-      </a>
+        <div class="leading-tight">
+          <a href="#inicio" class="block font-display font-extrabold text-lg sm:text-xl tracking-tight hover:opacity-85 transition" data-i18n="header.brand" data-i18n-aria-label="a11y.brandHomeLink" aria-label="Tecnologia para Todos — início">Tecnologia para Todos</a>
+          <span class="block text-xs font-semibold uppercase tracking-[0.12em] text-navy/70" data-i18n="header.subtitle">Projeto Educacional Aberto • Feito para Iniciantes</span>
+        </div>
+      </div>
 
       <div class="header-controls ml-auto xl:order-3">
         <div class="lang-switcher" role="group" data-i18n-aria-label="a11y.languageSelector" aria-label="Selecionar idioma">
@@ -136,12 +136,12 @@
                   <span class="dot bg-menta"></span>
                   <span class="ml-2 font-mono text-xs text-slate-400">main.py</span>
                 </div>
-                <pre><code><span class="tok-var">nome</span> <span class="tok-op">=</span> <span class="tok-bi">input</span><span class="tok-punc">(</span><span class="tok-str">"<span data-i18n="home.hero.previewCodePrompt">Qual é o seu nome? </span>"</span><span class="tok-punc">)</span>
+                <pre tabindex="0"><code><span class="tok-var">nome</span> <span class="tok-op">=</span> <span class="tok-bi">input</span><span class="tok-punc">(</span><span class="tok-str">"<span data-i18n="home.hero.previewCodePrompt">Qual é o seu nome? </span>"</span><span class="tok-punc">)</span>
 <span class="tok-bi">print</span><span class="tok-punc">(</span><span class="tok-str">"<span data-i18n="home.hero.previewCodeGreeting">Bem-vindo(a),</span>"</span><span class="tok-punc">,</span> <span class="tok-var">nome</span><span class="tok-punc">)</span></code></pre>
               </div>
 
               <div class="rounded-2xl bg-creme text-navy p-4 font-mono text-sm">
-                <div class="text-xs font-sans font-extrabold uppercase tracking-wider text-navy/55 mb-1" data-i18n="home.hero.previewOutputLabel">➡️ Saída no Console</div>
+                <div class="text-xs font-sans font-extrabold uppercase tracking-wider text-navy/70 mb-1" data-i18n="home.hero.previewOutputLabel">➡️ Saída no Console</div>
                 <div><span data-i18n="home.hero.previewCodePrompt">Qual é o seu nome? </span><span class="bg-sol-soft text-amber-900 px-1.5 py-0.5 rounded font-bold" data-i18n="home.hero.previewTypedName">Ana</span></div>
                 <div class="font-bold mt-0.5" data-i18n="home.hero.previewResultLine">Bem-vindo(a), Ana</div>
               </div>
@@ -251,7 +251,7 @@
                 </div>
                 <div>
                   <div class="font-display font-extrabold text-lg text-navy">Lucas Rafael Kammer</div>
-                  <div class="text-sm font-semibold text-navy/60" data-i18n="home.about.roleLocation">Engenharia de Software · Jaraguá do Sul, SC</div>
+                  <div class="text-sm font-semibold text-navy/70" data-i18n="home.about.roleLocation">Engenharia de Software · Jaraguá do Sul, SC</div>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5 pt-2 text-xs font-bold">
@@ -360,12 +360,12 @@
       </div>
       <div id="glossary-track-filters" class="glossary-track-bar flex flex-wrap gap-2 mb-3" role="group" data-i18n-aria-label="glossary.trackFilterAria" aria-label="Filtrar por matéria"></div>
       <div id="glossary-filters" class="flex flex-wrap gap-2 mb-6" role="group" data-i18n-aria-label="glossary.filterAria" aria-label="Filtrar por categoria"></div>
-      <p id="glossary-count" class="text-sm font-semibold text-navy/50 mb-4" aria-live="polite"></p>
+      <p id="glossary-count" class="text-sm font-semibold text-navy/70 mb-4" aria-live="polite"></p>
       <div id="glossary-grid" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
       <div id="glossary-empty" class="hidden text-center py-16">
         <div class="text-5xl mb-3" aria-hidden="true">🤔</div>
         <p class="font-display font-bold text-xl" data-i18n="glossary.emptyTitle">Nenhuma palavra encontrada</p>
-        <p class="text-navy/60 mt-1" data-i18n="glossary.emptySubtitle">Tente outra palavra, como “lista” ou “repetir”.</p>
+        <p class="text-navy/70 mt-1" data-i18n="glossary.emptySubtitle">Tente outra palavra, como “lista” ou “repetir”.</p>
         <div id="glossary-cross-fallback" class="mt-5 max-w-md mx-auto" hidden>
           <p id="glossary-cross-msg" class="text-navy/75 font-semibold mb-3"></p>
           <button type="button" id="glossary-cross-btn" data-glossary-reset-track="1" class="btn-primary"></button>
@@ -378,14 +378,14 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight"><span data-i18n="playground.title">Playground</span> <span aria-hidden="true">💻</span></h1>
-          <p id="pg-example-label" class="text-sm font-semibold text-navy/55 mt-0.5" data-i18n="playground.defaultLabel">Escreva seu código e clique em ▶ Rodar Código.</p>
+          <p id="pg-example-label" class="text-sm font-semibold text-navy/70 mt-0.5" data-i18n="playground.defaultLabel">Escreva seu código e clique em ▶ Rodar Código.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <div id="pg-mode-switcher" class="pg-mode-switcher" role="group" data-i18n-aria-label="playground.modeSwitcherAria" aria-label="Modo do Playground">
             <button type="button" id="pg-mode-python" data-pg-mode="python" class="pg-mode-btn" aria-pressed="true" data-i18n="playground.modePython">🐍 Python</button>
             <button type="button" id="pg-mode-web" data-pg-mode="web" class="pg-mode-btn" aria-pressed="false" data-i18n="playground.modeWeb">🌐 Web (HTML/CSS)</button>
           </div>
-          <div id="pg-python-shortcut" class="hidden md:flex items-center gap-2 text-xs font-semibold text-navy/55">
+          <div id="pg-python-shortcut" class="hidden md:flex items-center gap-2 text-xs font-semibold text-navy/70">
             <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> <span data-i18n="playground.shortcutWord">roda o código</span>
           </div>
         </div>
@@ -401,9 +401,9 @@
             </div>
             <span class="file-tab"><span class="text-sol">🐍</span> main.py</span>
             <div class="ml-auto flex flex-wrap items-center gap-2">
-              <button type="button" id="pg-font-down" class="pg-icon-btn" data-i18n-title="playground.fontDownTitle" data-i18n-aria-label="playground.fontDownAria" title="Diminuir letra" aria-label="Diminuir tamanho da letra">A−</button>
-              <button type="button" id="pg-font-up" class="pg-icon-btn" data-i18n-title="playground.fontUpTitle" data-i18n-aria-label="playground.fontUpAria" title="Aumentar letra" aria-label="Aumentar tamanho da letra">A+</button>
-              <button type="button" id="pg-download-code" class="pg-btn-ghost" data-i18n="playground.downloadBtn" data-i18n-title="playground.downloadTitle" data-i18n-aria-label="playground.downloadAria" title="Baixar código como meu_programa.py" aria-label="Baixar código como arquivo meu_programa.py">💾 Baixar .py</button>
+              <button type="button" id="pg-font-down" class="pg-icon-btn" data-i18n-title="playground.fontDownTitle" data-i18n-aria-label="playground.fontDownAria" title="Diminuir letra" aria-label="A− — Diminuir tamanho da letra">A−</button>
+              <button type="button" id="pg-font-up" class="pg-icon-btn" data-i18n-title="playground.fontUpTitle" data-i18n-aria-label="playground.fontUpAria" title="Aumentar letra" aria-label="A+ — Aumentar tamanho da letra">A+</button>
+              <button type="button" id="pg-download-code" class="pg-btn-ghost" data-i18n="playground.downloadBtn" data-i18n-title="playground.downloadTitle" data-i18n-aria-label="playground.downloadAria" title="Baixar código como meu_programa.py" aria-label="Baixar .py — meu_programa.py">💾 Baixar .py</button>
               <button type="button" id="pg-clear-code" class="pg-btn-ghost" data-i18n="playground.clearCodeBtn" data-i18n-title="playground.clearCodeTitle" title="Apagar todo o código do editor">🧹 Limpar</button>
               <button type="button" id="pg-stop" class="pg-btn-stop hidden" data-i18n="playground.stopBtn" data-i18n-title="playground.stopTitle" title="Parar o programa">⏹ Parar</button>
               <button type="button" id="pg-run" class="pg-btn-run" data-i18n="playground.runBtn" data-i18n-title="playground.runTitle" title="Rodar código (Ctrl + Enter)">▶ Rodar Código</button>
@@ -508,7 +508,7 @@
 
           <!-- Módulo -->
           <fieldset>
-            <legend class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-2" data-i18n="issues.moduleLegend">Módulo / Assunto</legend>
+            <legend class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-2" data-i18n="issues.moduleLegend">Módulo / Assunto</legend>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <label class="issue-type-option">
                 <input type="radio" name="issue-module" value="melhorias" class="sr-only" checked />
@@ -535,7 +535,7 @@
 
           <!-- Prioridade -->
           <label class="block">
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5" data-i18n="issues.priorityLabel">Prioridade</span>
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-1.5" data-i18n="issues.priorityLabel">Prioridade</span>
             <select id="issue-priority" class="w-full px-3.5 py-2.5 rounded-xl bg-creme border border-navy/10 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sol">
               <option value="baixa" data-i18n="issues.priorities.baixa">Baixa — quando der</option>
               <option value="normal" selected data-i18n="issues.priorities.normal">Normal — sugestão ou ajuste</option>
@@ -545,9 +545,9 @@
 
           <!-- Título -->
           <label class="block">
-            <span class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5">
+            <span class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-1.5">
               <span data-i18n="issues.titleLabel">Título curto * (5 a 120 caracteres)</span>
-              <span id="issue-title-count" class="font-mono text-[11px] text-navy/45">0/120</span>
+              <span id="issue-title-count" class="font-mono text-[11px] text-navy/70">0/120</span>
             </span>
             <input id="issue-title" type="text" required minlength="5" maxlength="120"
               data-i18n-placeholder="issues.titlePlaceholder"
@@ -557,7 +557,7 @@
 
           <!-- Descrição -->
           <label class="block">
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5" data-i18n="issues.descLabel">Explicação (opcional · 10 a 1.000 caracteres se preenchida)</span>
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-1.5" data-i18n="issues.descLabel">Explicação (opcional · 10 a 1.000 caracteres se preenchida)</span>
             <textarea id="issue-desc" rows="4" maxlength="1000"
               data-i18n-placeholder="issues.descPlaceholder"
               placeholder="Conte com suas palavras: o que aconteceu ou como podemos melhorar?"
@@ -570,11 +570,11 @@
             ➕ Enviar Task
           </button>
 
-          <p class="text-xs text-navy/55 leading-relaxed" data-i18n="issues.offlineNote">
+          <p class="text-xs text-navy/70 leading-relaxed" data-i18n="issues.offlineNote">
             🛡️ Se você estiver sem internet no momento, a task fica salva na fila offline e é enviada automaticamente ao reconectar.
           </p>
 
-          <p class="text-xs text-navy/60 leading-relaxed" data-i18n="issues.privacyHint">
+          <p class="text-xs text-navy/70 leading-relaxed" data-i18n="issues.privacyHint">
             🔒 Aviso de privacidade (LGPD): não informe nome completo, e-mail, telefone ou senhas — os envios podem virar Issues públicas no GitHub.
           </p>
         </form>
@@ -606,7 +606,7 @@
           <div id="issues-empty" class="hidden rounded-3xl bg-white border border-navy/10 p-12 text-center shadow-soft">
             <div class="text-4xl mb-2" aria-hidden="true">✨</div>
             <p class="font-display font-bold text-lg text-navy" data-i18n="issues.emptyTitle">Nenhuma task encontrada</p>
-            <p class="text-sm text-navy/60 mt-1" data-i18n="issues.emptySubtitle">Use o formulário ao lado para enviar uma sugestão ou relatar um bug.</p>
+            <p class="text-sm text-navy/70 mt-1" data-i18n="issues.emptySubtitle">Use o formulário ao lado para enviar uma sugestão ou relatar um bug.</p>
           </div>
         </div>
       </div>
@@ -614,7 +614,7 @@
   </main>
 
   <footer class="border-t border-navy/5 mt-6">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row flex-wrap gap-3 justify-between items-start sm:items-center text-sm text-navy/55">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row flex-wrap gap-3 justify-between items-start sm:items-center text-sm text-navy/70">
       <p><span data-i18n="footer.developedBy">Desenvolvido por </span><strong class="text-navy/80" data-i18n="footer.author">Lucas Rafael Kammer</strong> · <strong class="text-navy/75" data-i18n="footer.project">Tecnologia para Todos</strong> · <span data-i18n="footer.city">Jaraguá do Sul (SC)</span></p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <nav class="flex items-center gap-3" data-i18n-aria-label="footer.legalAria" aria-label="Documentos legais e privacidade">
@@ -640,19 +640,19 @@
 
       <form id="cert-form" class="mt-5 flex flex-col gap-4" novalidate>
         <label class="block">
-          <span class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5">
+          <span class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-1.5">
             <span data-i18n="certificate.nameLabel">Nome completo * (3 a 80 caracteres)</span>
-            <span id="cert-name-count" class="font-mono text-[11px] text-navy/45">0/80</span>
+            <span id="cert-name-count" class="font-mono text-[11px] text-navy/70">0/80</span>
           </span>
           <input id="cert-student-name" type="text" required minlength="3" maxlength="80" autocomplete="name"
             data-i18n-placeholder="certificate.namePlaceholder"
             placeholder="Ex.: Maria Silva"
             class="w-full px-4 py-3 rounded-xl bg-creme border border-navy/10 font-semibold text-base text-navy placeholder:text-navy/40 focus:outline-none focus:ring-2 focus:ring-sol" />
-          <span class="block text-xs text-navy/55 mt-1.5" data-i18n="certificate.nameHint">Use apenas letras, espaços, hífen (-) ou apóstrofo (').</span>
+          <span class="block text-xs text-navy/70 mt-1.5" data-i18n="certificate.nameHint">Use apenas letras, espaços, hífen (-) ou apóstrofo (').</span>
         </label>
 
         <fieldset>
-          <legend class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-2" data-i18n="certificate.langLegend">Idioma do certificado</legend>
+          <legend class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-2" data-i18n="certificate.langLegend">Idioma do certificado</legend>
           <div class="grid grid-cols-3 gap-2">
             <label class="cert-lang-option">
               <input type="radio" name="cert-lang" value="pt" class="sr-only" checked />
@@ -672,7 +672,7 @@
         <div id="cert-form-error" role="alert" class="hidden rounded-xl bg-coral-soft border border-red-300 px-3.5 py-2.5 text-xs font-bold text-red-950"></div>
 
         <div class="cert-preview-wrap">
-          <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-2" data-i18n="certificate.previewLabel">Prévia do certificado</span>
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-2" data-i18n="certificate.previewLabel">Prévia do certificado</span>
           <canvas id="cert-canvas" width="1600" height="1131" class="cert-preview-canvas" role="img" data-i18n-aria-label="certificate.previewLabel" aria-label="Prévia do certificado"></canvas>
         </div>
 
@@ -731,7 +731,7 @@
 
         <form id="auth-email-form" class="flex flex-col gap-3" novalidate>
           <label class="block">
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/60 mb-1.5" data-i18n="auth.emailLabel">E-mail</span>
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-navy/70 mb-1.5" data-i18n="auth.emailLabel">E-mail</span>
             <input id="auth-email-input" type="email" required autocomplete="email"
               data-i18n-placeholder="auth.emailPlaceholder"
               placeholder="voce@exemplo.com"
@@ -740,13 +740,13 @@
           <button type="submit" id="auth-email-submit" class="btn-primary w-full justify-center text-sm py-3" data-i18n="auth.emailSubmitBtn">
             Enviar link de acesso
           </button>
-          <p class="text-xs text-navy/60 leading-relaxed" data-i18n="auth.emailHint">Enviaremos um link mágico sem senha para o seu e-mail. Você também pode estudar sem conta.</p>
+          <p class="text-xs text-navy/70 leading-relaxed" data-i18n="auth.emailHint">Enviaremos um link mágico sem senha para o seu e-mail. Você também pode estudar sem conta.</p>
         </form>
 
         <div id="auth-form-status" role="status" aria-live="polite" class="hidden rounded-xl bg-menta-soft border border-teal-400/50 px-3.5 py-2.5 text-xs font-bold text-navy"></div>
         <div id="auth-form-error" role="alert" class="hidden rounded-xl bg-coral-soft border border-red-300 px-3.5 py-2.5 text-xs font-bold text-red-950"></div>
 
-        <p class="text-xs text-navy/60 leading-relaxed border-t border-navy/10 pt-3">
+        <p class="text-xs text-navy/70 leading-relaxed border-t border-navy/10 pt-3">
           <span data-i18n="auth.legalNoticePrefix">Ao continuar, você concorda com os </span><button type="button" class="auth-legal-link" data-open-legal="terms" data-i18n="auth.termsLink">Termos de Uso</button><span data-i18n="auth.legalNoticeAnd"> e a </span><button type="button" class="auth-legal-link" data-open-legal="privacy" data-i18n="auth.privacyLink">Política de Privacidade (LGPD)</button><span data-i18n="auth.legalNoticeSuffix">.</span>
         </p>
       </div>
@@ -759,7 +759,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 id="legal-modal-title" class="font-display font-extrabold text-2xl text-navy" data-i18n="legal.modalTitle">Termos de Uso &amp; Privacidade (LGPD)</h2>
-          <p class="text-xs font-semibold text-navy/60 mt-1" data-i18n="legal.updatedLabel">Versão 1.0 · Vigência a partir de 01/12/2026</p>
+          <p class="text-xs font-semibold text-navy/70 mt-1" data-i18n="legal.updatedLabel">Versão 1.0 · Vigência a partir de 01/12/2026</p>
         </div>
         <button type="button" id="legal-modal-close" class="cert-close-btn" data-close-legal-modal="1" data-i18n-aria-label="legal.closeAria" data-i18n-title="legal.closeAria" aria-label="Fechar janela legal" title="Fechar janela legal">✕</button>
       </div>

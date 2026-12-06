@@ -175,7 +175,7 @@
                 <span class="badge bg-ceu-soft text-sky-950">${escapeHtml(getCategoryLabel(item.category))}</span>
                 ${trackBadges}
               </div>
-              <span class="text-xs font-bold text-navy/45">${escapeHtml(t('glossary.lessonTag', { n: item.lesson || 1 }))}</span>
+              <span class="text-xs font-bold text-navy/70">${escapeHtml(t('glossary.lessonTag', { n: item.lesson || 1 }))}</span>
             </div>
             <h3 class="font-mono font-extrabold text-xl text-navy flex items-center gap-2">
               <span aria-hidden="true">${item.emoji || '📌'}</span>

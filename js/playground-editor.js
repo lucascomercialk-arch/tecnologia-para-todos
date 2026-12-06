@@ -240,6 +240,7 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
         fallbackTextarea = document.createElement('textarea');
         fallbackTextarea.className = 'fallback-editor';
         fallbackTextarea.spellcheck = false;
+        fallbackTextarea.setAttribute('aria-label', t('playground.editorAria'));
         fallbackTextarea.value = startCode;
         fallbackTextarea.style.fontSize = fontSize + 'px';
         fallbackTextarea.addEventListener('keydown', (e) => {
@@ -356,6 +357,9 @@ print("Olá,", nome, "de", pais + "! Que alegria ter você aqui! 🎉")
     } else if (fallbackTextarea && fallbackTextarea.value === lastDefaultCode) {
       fallbackTextarea.value = nextDefaultCode;
       clearErrorHighlight();
+    }
+    if (fallbackTextarea) {
+      fallbackTextarea.setAttribute('aria-label', t('playground.editorAria'));
     }
     lastDefaultCode = nextDefaultCode;
   }
