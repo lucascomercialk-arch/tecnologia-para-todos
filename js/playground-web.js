@@ -60,7 +60,7 @@
     return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
   }
 
-  function isJavascriptUrl(val) {
+  function isUnsafeUrlScheme(val, tagName, attrName) {
     const raw = String(val || '');
     let normalized = '';
     for (let i = 0; i < raw.length; i += 1) {
@@ -69,7 +69,21 @@
         normalized += raw[i].toLowerCase();
       }
     }
-    return normalized.startsWith('javascript:');
+    if (normalized.startsWith('javascript:') || normalized.startsWith('vbscript:')) {
+      return true;
+    }
+    if (normalized.startsWith('data:')) {
+      return !(
+        tagName === 'img' &&
+        attrName === 'src' &&
+        (normalized.startsWith('data:image/png;') ||
+          normalized.startsWith('data:image/jpeg;') ||
+          normalized.startsWith('data:image/gif;') ||
+          normalized.startsWith('data:image/webp;') ||
+          normalized.startsWith('data:image/svg+xml,'))
+      );
+    }
+    return false;
   }
 
   function scanTagBounds(src, start) {
@@ -176,7 +190,7 @@
       const lowerAttr = attrName.toLowerCase();
       if (lowerAttr.startsWith('on')) continue;
 
-      if ((lowerAttr === 'href' || lowerAttr === 'src') && hasVal && isJavascriptUrl(attrVal)) {
+      if ((lowerAttr === 'href' || lowerAttr === 'src') && hasVal && isUnsafeUrlScheme(attrVal, parsed.name, lowerAttr)) {
         attrVal = '#';
         if (!quote) quote = '"';
       }
