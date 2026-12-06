@@ -29,6 +29,37 @@ describe('Modo Web Sandbox & Progresso Multi-trilhas', () => {
     expect(doc.toLowerCase()).not.toContain('javascript:');
   });
 
+  it('buildWebDocument neutraliza scripts com espaços, tags aninhadas, handlers sem aspas e preserva HTML seguro', () => {
+    const { windowObj } = createBrowserContext([
+      'js/highlight.js',
+      'data/i18n/ui.js',
+      'js/i18n.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
+      'js/playground.js',
+    ]);
+    windowObj.TPT.i18n.init();
+
+    const doc = windowObj.TPT.playground.buildWebDocument(
+      '<p>Inicio</p><script>alert(1)</script ><scr<script>ipt>alert(2)</script><img src=x onerror=alert(3)><div onclick=\'x()\' onload="y()">Oi</div><a href="  JaVaScRiPt:alert(4)" class="btn">Unsafe</a><a href="https://example.com" class="btn">Ok</a>',
+      'body { color: red; }</style><script>alert(5)</script>'
+    );
+
+    const lower = doc.toLowerCase();
+    expect(lower).not.toContain('<script');
+    expect(lower).not.toContain('</script');
+    expect(lower).not.toContain('onerror');
+    expect(lower).not.toContain('onclick');
+    expect(lower).not.toContain('onload');
+    expect(lower).not.toContain('javascript:');
+    expect(doc).toContain('<p>Inicio</p>');
+    expect(doc).toContain('<a href="#" class="btn">Unsafe</a>');
+    expect(doc).toContain('<a href="https://example.com" class="btn">Ok</a>');
+    expect(doc).toContain('body { color: red; }');
+  });
+
   it('persiste progresso independente para logic, python e html_css sem perder histórico anterior', () => {
     const { windowObj, localStorage } = createBrowserContext(['js/progress.js'], {
       crypto: webcrypto,

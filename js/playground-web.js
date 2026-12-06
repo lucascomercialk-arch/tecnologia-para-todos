@@ -56,19 +56,197 @@
   let lastWebDefaultHtml = getWebDefaultHtml();
   let lastWebDefaultCss = getWebDefaultCss();
 
+  function isWhitespaceChar(ch) {
+    return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+  }
+
+  function isJavascriptUrl(val) {
+    const raw = String(val || '');
+    let normalized = '';
+    for (let i = 0; i < raw.length; i += 1) {
+      const code = raw.charCodeAt(i);
+      if (code > 32 && code !== 127) {
+        normalized += raw[i].toLowerCase();
+      }
+    }
+    return normalized.startsWith('javascript:');
+  }
+
+  function scanTagBounds(src, start) {
+    let quote = '';
+    let hasUnquotedLt = false;
+    for (let i = start + 1; i < src.length; i += 1) {
+      const ch = src[i];
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '<') {
+        hasUnquotedLt = true;
+      } else if (ch === '>') {
+        return { gt: i, hasUnquotedLt };
+      }
+    }
+    return { gt: -1, hasUnquotedLt };
+  }
+
+  function parseTagName(inner) {
+    let idx = 0;
+    while (idx < inner.length && isWhitespaceChar(inner[idx])) idx += 1;
+    const isClosing = inner[idx] === '/';
+    if (isClosing) {
+      idx += 1;
+      while (idx < inner.length && isWhitespaceChar(inner[idx])) idx += 1;
+    }
+    const start = idx;
+    while (idx < inner.length && !isWhitespaceChar(inner[idx]) && inner[idx] !== '/') {
+      idx += 1;
+    }
+    return {
+      isClosing,
+      name: inner.slice(start, idx).toLowerCase(),
+      afterNameIdx: idx,
+    };
+  }
+
+  function sanitizeTagAttributes(inner) {
+    const trimmed = inner.trim();
+    if (!trimmed || trimmed[0] === '/' || trimmed[0] === '!' || trimmed[0] === '?') {
+      return inner;
+    }
+
+    const parsed = parseTagName(inner);
+    if (!parsed.name) return inner;
+
+    let i = parsed.afterNameIdx;
+    const len = inner.length;
+    const attrs = [];
+    let selfClosing = false;
+
+    while (i < len) {
+      while (i < len && isWhitespaceChar(inner[i])) i += 1;
+      if (i >= len) break;
+
+      if (inner[i] === '/') {
+        const rest = inner.slice(i + 1).trim();
+        if (!rest) {
+          selfClosing = true;
+          break;
+        }
+        i += 1;
+        continue;
+      }
+
+      const nameStart = i;
+      while (i < len && !isWhitespaceChar(inner[i]) && inner[i] !== '=' && inner[i] !== '/') {
+        i += 1;
+      }
+      const attrName = inner.slice(nameStart, i);
+      if (!attrName) {
+        i += 1;
+        continue;
+      }
+
+      while (i < len && isWhitespaceChar(inner[i])) i += 1;
+      let hasVal = false;
+      let quote = '';
+      let attrVal = '';
+
+      if (i < len && inner[i] === '=') {
+        hasVal = true;
+        i += 1;
+        while (i < len && isWhitespaceChar(inner[i])) i += 1;
+        if (i < len && (inner[i] === '"' || inner[i] === "'")) {
+          quote = inner[i];
+          i += 1;
+          const valStart = i;
+          while (i < len && inner[i] !== quote) i += 1;
+          attrVal = inner.slice(valStart, i);
+          if (i < len && inner[i] === quote) i += 1;
+        } else {
+          const valStart = i;
+          while (i < len && !isWhitespaceChar(inner[i])) {
+            if (inner[i] === '/' && !inner.slice(i + 1).trim()) break;
+            i += 1;
+          }
+          attrVal = inner.slice(valStart, i);
+        }
+      }
+
+      const lowerAttr = attrName.toLowerCase();
+      if (lowerAttr.startsWith('on')) continue;
+
+      if ((lowerAttr === 'href' || lowerAttr === 'src') && hasVal && isJavascriptUrl(attrVal)) {
+        attrVal = '#';
+        if (!quote) quote = '"';
+      }
+
+      attrs.push(hasVal ? `${attrName}=${quote}${attrVal}${quote}` : attrName);
+    }
+
+    return parsed.name + (attrs.length ? ` ${attrs.join(' ')}` : '') + (selfClosing ? ' /' : '');
+  }
+
   function stripUnsafeHtmlScripts(rawHtml) {
-    return String(rawHtml || '')
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-      .replace(/<script\b[^>]*\/?>/gi, '')
-      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-      .replace(/\b(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+    const src = String(rawHtml || '');
+    let out = '';
+    let i = 0;
+    let inScript = false;
+
+    while (i < src.length) {
+      if (src[i] !== '<') {
+        const nextLt = src.indexOf('<', i);
+        const end = nextLt === -1 ? src.length : nextLt;
+        if (!inScript) out += src.slice(i, end);
+        i = end;
+        continue;
+      }
+
+      if (inScript) {
+        const gt = src.indexOf('>', i + 1);
+        if (gt === -1) break;
+        const inner = src.slice(i + 1, gt);
+        const parsed = parseTagName(inner);
+        if (parsed.isClosing && parsed.name === 'script') {
+          inScript = false;
+          i = gt + 1;
+        } else {
+          i += 1;
+        }
+        continue;
+      }
+
+      const { gt, hasUnquotedLt } = scanTagBounds(src, i);
+      if (gt === -1) {
+        out += '&lt;' + src.slice(i + 1);
+        break;
+      }
+      if (hasUnquotedLt) {
+        out += '&lt;';
+        i += 1;
+        continue;
+      }
+
+      const inner = src.slice(i + 1, gt);
+      const parsed = parseTagName(inner);
+      if (parsed.name === 'script') {
+        if (!parsed.isClosing && !inner.trimEnd().endsWith('/')) {
+          inScript = true;
+        }
+        i = gt + 1;
+        continue;
+      }
+
+      out += `<${sanitizeTagAttributes(inner)}>`;
+      i = gt + 1;
+    }
+
+    return out;
   }
 
   function buildWebDocument(html, css) {
     const safeHtml = stripUnsafeHtmlScripts(html);
-    const safeCss = stripUnsafeHtmlScripts(String(css || ''))
-      .replace(/<\/style\b[^>]*>/gi, '')
-      .replace(/</g, '');
+    const safeCss = String(css || '').split('<').join('');
     return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
