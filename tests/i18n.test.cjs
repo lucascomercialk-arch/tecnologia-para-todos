@@ -328,10 +328,18 @@ async function main() {
   await runTest('3. Zero orphaned/unused UI keys in data/i18n/ui.js', () => {
     const sourceFiles = [
       'index.html',
+      'js/app-state.js',
+      'js/hub-view.js',
+      'js/lesson-view.js',
+      'js/glossary-view.js',
       'js/app.js',
       'js/progress.js',
       'js/telemetry.js',
       'js/certificate.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -401,10 +409,18 @@ async function main() {
 
   await runTest('6. All literal translation keys in JS modules exist in pt, es, en', () => {
     const jsFiles = [
+      'js/app-state.js',
+      'js/hub-view.js',
+      'js/lesson-view.js',
+      'js/glossary-view.js',
       'js/app.js',
       'js/progress.js',
       'js/telemetry.js',
       'js/certificate.js',
+      'js/playground-errors.js',
+      'js/playground-web.js',
+      'js/playground-editor.js',
+      'js/playground-runtime.js',
       'js/playground.js',
       'js/issues.js',
       'js/theme.js',
@@ -854,6 +870,10 @@ async function main() {
     vm.runInContext(readRepoFile('js/highlight.js'), ctx);
     vm.runInContext(readRepoFile('data/i18n/ui.js'), ctx);
     vm.runInContext(readRepoFile('js/i18n.js'), ctx);
+    vm.runInContext(readRepoFile('js/playground-errors.js'), ctx);
+    vm.runInContext(readRepoFile('js/playground-web.js'), ctx);
+    vm.runInContext(readRepoFile('js/playground-editor.js'), ctx);
+    vm.runInContext(readRepoFile('js/playground-runtime.js'), ctx);
     vm.runInContext(readRepoFile('js/playground.js'), ctx);
 
     const i18n = env.windowObj.TPT.i18n;
