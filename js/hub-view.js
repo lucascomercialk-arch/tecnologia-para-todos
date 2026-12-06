@@ -104,7 +104,7 @@
       if (track.active) {
         const st = statsByTrack[track.id];
         const metaRow = document.createElement('div');
-        metaRow.className = 'mt-auto pt-2 flex items-center justify-between gap-2 text-xs font-bold text-navy/60';
+        metaRow.className = 'mt-auto pt-2 flex items-center justify-between gap-2 text-xs font-bold text-navy/70';
 
         const countSpan = document.createElement('span');
         countSpan.textContent = t('hub.lessonsAndHours', {

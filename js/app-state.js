@@ -221,7 +221,7 @@
           <span class="ml-2 font-mono text-xs text-slate-400">${escapeHtml(codeLang)}</span>
           <button type="button" class="copy-btn" data-copy-code="${encoded}" title="${escapeHtml(t('lessons.copyTitle'))}">${escapeHtml(t('lessons.copyBtn'))}</button>
         </div>
-        <pre><code>${bodyHtml}</code></pre>
+        <pre tabindex="0"><code>${bodyHtml}</code></pre>
       </div>
     `;
   }

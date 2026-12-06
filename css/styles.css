@@ -41,7 +41,7 @@ body { -webkit-tap-highlight-color: transparent; }
 
 .eyebrow {
   display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .16em;
-  text-transform: uppercase; color: rgba(19, 27, 58, .55);
+  text-transform: uppercase; color: rgba(19, 27, 58, .72);
 }
 .hello-chip {
   display: inline-flex; align-items: center; gap: .35rem;
@@ -87,7 +87,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .tok-var   { color: #7DD3FC; }                     /* variáveis */
 .tok-num   { color: #FDBA74; }                     /* números */
 .tok-const { color: #FDBA74; font-weight: 600; }   /* True, False, None */
-.tok-com   { color: #64748B; font-style: italic; } /* # comentários */
+.tok-com   { color: #94A3B8; font-style: italic; } /* # comentários */
 .tok-op    { color: #F9A8D4; }                     /* = + - * / == */
 .tok-punc  { color: #CBD5E1; }
 
@@ -250,13 +250,13 @@ body { -webkit-tap-highlight-color: transparent; }
 .console .s-stdout { color: #E2E8F0; }
 .console .s-stderr { color: #FCA5A5; }
 .console-sys {
-  color: #64748B; font-size: .82rem; white-space: normal;
+  color: #94A3B8; font-size: .82rem; white-space: normal;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 600; margin: .15rem 0;
 }
 .console-sys.ok { color: #5EEAD4; }
 .console-sys.warn { color: #FDBA74; }
 .console-run-head {
-  display: block; color: #64748B; font-size: .78rem; font-weight: 600; margin-bottom: .5rem;
+  display: block; color: #94A3B8; font-size: .78rem; font-weight: 600; margin-bottom: .5rem;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
@@ -404,7 +404,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .auth-divider {
   display: flex; align-items: center; gap: .75rem;
   font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
-  color: rgba(19, 27, 58, .45);
+  color: rgba(19, 27, 58, .72);
 }
 .auth-divider::before,
 .auth-divider::after {
@@ -434,12 +434,12 @@ body { -webkit-tap-highlight-color: transparent; }
   margin-top: .55rem;
 }
 .track-challenges-summary { font-size: .8rem; font-weight: 700; color: rgba(19,27,58,.78); }
-.track-storage-note { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.62); }
+.track-storage-note { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.72); }
 .track-progress-cta {
   display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; flex: 0 1 auto;
 }
 .track-progress-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-.track-progress-hint { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.62); max-width: 280px; }
+.track-progress-hint { font-size: .78rem; font-weight: 600; color: rgba(19,27,58,.72); max-width: 280px; }
 
 .next-lesson-pill {
   display: inline-flex; align-items: center;
@@ -594,7 +594,7 @@ body { -webkit-tap-highlight-color: transparent; }
   transform: translateY(-2px);
   box-shadow: 0 16px 32px -18px rgba(19,27,58,.24);
 }
-.hub-track-card.is-coming-soon { opacity: .82; background: #F4F1EA; }
+.hub-track-card.is-coming-soon { background: #F4F1EA; }
 .hub-badge-level {
   display: inline-flex; align-items: center;
   padding: .25rem .65rem; border-radius: 999px;
@@ -1013,7 +1013,7 @@ html[data-theme="dark"] .hub-track-card {
   background-color: #121A33; border-color: rgba(148, 163, 184, .2);
 }
 html[data-theme="dark"] .hub-track-card.is-coming-soon {
-  background-color: #0F172A; opacity: .82;
+  background-color: #0F172A;
 }
 html[data-theme="dark"] .hub-badge-level {
   background: rgba(196, 181, 253, .16); color: #DDD6FE; border-color: rgba(196, 181, 253, .35);
@@ -1266,7 +1266,7 @@ html[data-theme="dark"] .code-block {
 .glossary-popover-hint {
   font-size: .74rem;
   font-weight: 600;
-  color: rgba(19, 27, 58, .55);
+  color: rgba(19, 27, 58, .72);
 }
 .glossary-popover-link {
   font-size: .78rem;

@@ -233,7 +233,7 @@
       const textWrap = document.createElement('span');
       const labelRow = document.createElement('span');
       labelRow.className = `flex items-center gap-1.5 text-xs uppercase tracking-wider ${
-        active ? 'text-sol' : 'text-navy/50'
+        active ? 'text-sol' : 'text-navy/70'
       }`;
       const numSpan = document.createElement('span');
       numSpan.textContent = t('lessons.lessonLabel', { n: lesson.number });
