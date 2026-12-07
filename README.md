@@ -78,7 +78,7 @@ A plataforma nasceu para eliminar esse atrito: um ambiente visual, acolhedor, mu
 * Alternância acessível entre **Modo Claro e Modo Escuro** (`js/theme.js` + `js/init-prefs.js` anti-FOUC), respeitando `prefers-color-scheme` e persistindo em `tpt_theme`.
 
 ### 💡 Melhorias & Bugs + Telemetria Privacy-First
-* **Melhorias & Bugs (`js/issues.js` + `js/tasks-api.js`):** formulário para estudantes enviarem sugestões ou relatarem bugs, com **fila offline** (`localStorage`), cache local, exportação em Markdown e integração com a API opcional **`tpt-tasks-api/`** (FastAPI + SQLite WAL + sincronização automática com **GitHub Issues**).
+* **Melhorias & Bugs (`js/issues.js` + `js/tasks-api.js`):** formulário para estudantes enviarem sugestões ou relatarem bugs, com **fila offline** (`localStorage`), cache local, exportação em Markdown e backend serverless em **Cloudflare Workers + D1** (`worker/`) com sincronização automática com **GitHub Issues**.
 * **Telemetria Anônima (`js/telemetry.js`):** envio *fire-and-forget* via `navigator.sendBeacon` de uma *allowlist* fechada de 4 eventos (`tab_view`, `lesson_completed`, `playground_run`, `certificate_issued`) vinculados apenas a `anon_id` pseudônimo (`usr_...`). **Nunca** coleta código-fonte, nome ou e-mail; os registros são podados automaticamente após **180 dias**.
 
 ### 🛡️ Termos de Uso & Privacidade (LGPD) Integrados
@@ -133,28 +133,31 @@ tecnologia-para-todos/
 │   └── migrations/
 │       └── 001_progress.sql    # Tabela public.user_progress com RLS (auth.uid() = user_id) e health check
 │
-├── tpt-tasks-api/              # Backend opcional em Python (FastAPI + SQLite WAL + GitHub Issues + /api/metrics)
-│   ├── main.py                 # Endpoints da API, rate limiting, moderação e segurança
-│   ├── database.py             # Camada SQLite WAL, migrações e poda de métricas (180 dias)
-│   ├── schemas.py              # Validação estrita com Pydantic (extra="forbid")
-│   ├── github_sync.py          # Sincronização automática de tasks com GitHub Issues
-│   ├── logging_utils.py        # Logs JSON estruturados com mascaramento de segredos
-│   └── tests/                  # Suíte pytest da API e testes de segurança
+├── migrations/                 # Migrações SQL do Cloudflare D1 (tabelas tasks, metrics_events, rate_limits e seed)
+│   ├── 0001_initial.sql
+│   └── 0002_seed_issue_9.sql
+│
+├── worker/                     # Backend serverless no mesmo Cloudflare Worker (/api/tasks, /api/metrics, /api/health)
+│   ├── index.js                # Roteamento /api/*, fallthrough para ASSETS e agregação de métricas
+│   ├── validation.js           # Validação estrita de payloads e allowlist de telemetria
+│   ├── security.js             # Comparação em tempo constante, extração de IP e cabeçalhos HTTP
+│   ├── rate-limit.js           # Rate limiting persistente no D1
+│   └── github-sync.js          # Abertura e fechamento automático de GitHub Issues
 │
 ├── tests/
 │   ├── i18n.test.cjs           # Regressão de paridade PT/ES/EN, placeholders, chaves órfãs e segurança DOM
-│   ├── unit/                   # Suíte Vitest (auth, certificate, glossary, legal, playground, progress, tasks-api, telemetry)
+│   ├── unit/                   # Suíte Vitest (auth, certificate, glossary, legal, playground, progress, tasks-api, telemetry, worker-api)
 │   └── e2e/                    # Testes End-to-End com Playwright (Chromium, Firefox, WebKit e mobile)
 │
 ├── docs/
 │   ├── TERMOS_DE_USO.md        # Termos de Uso da plataforma (LGPD & Marco Civil)
 │   ├── PRIVACIDADE_LGPD.md     # Política de Privacidade e Proteção de Dados (Lei nº 13.709/2018)
 │   ├── I18N.md                 # Guia de manutenção multilíngue
-│   └── SUPABASE_AUTH_SETUP.md  # Guia de infraestrutura Cloudflare + Supabase Auth
+│   └── SUPABASE_AUTH_SETUP.md  # Guia de infraestrutura Cloudflare + D1 + Supabase Auth
 │
 └── .github/workflows/
-    ├── ci.yml                  # CI: check:syntax, i18n, Vitest, pytest e Playwright E2E
-    ├── security.yml            # Auditoria npm/pip-audit + análise estática CodeQL (JS e Python)
+    ├── ci.yml                  # CI: check:syntax, i18n, Vitest e Playwright E2E
+    ├── security.yml            # Auditoria npm + análise estática CodeQL (JS)
     └── supabase-keepalive.yml  # Keep-alive opcional para o projeto Supabase
 ```
 
@@ -166,10 +169,9 @@ tecnologia-para-todos/
 | :--- | :--- |
 | **Front-end** | HTML5, Tailwind CSS 3, JavaScript Vanilla modular (zero `innerHTML` nos fluxos críticos) |
 | **Editor & Runtime Python** | [Monaco Editor](https://microsoft.github.io/monaco-editor/) + [Pyodide (WebAssembly)](https://pyodide.org/) em Web Worker |
-| **Hospedagem & Segurança Web** | Cloudflare Workers / Pages com CSP, HSTS, `frame-ancestors 'none'` e `sandbox=""` |
+| **Hospedagem & API Serverless** | Cloudflare Workers (Static Assets + API `/api/*`), Cloudflare D1 (SQLite serverless), CSP e HSTS |
 | **Auth & Cloud Sync (opcional)** | Supabase Auth (Google OAuth / Magic Link) + Postgres com Row Level Security (`001_progress.sql`) |
-| **Backend Opcional (Tasks & Métricas)** | Python 3.12, FastAPI, Uvicorn, Pydantic v2, SQLite (`WAL`) e integração com GitHub Issues |
-| **Qualidade, Testes & Segurança** | Node test runner (`i18n`), Vitest, Playwright (Desktop & Mobile), Pytest, `npm audit`, `pip-audit` e CodeQL |
+| **Qualidade, Testes & Segurança** | Node test runner (`i18n`), Vitest, Playwright (Desktop & Mobile), `npm audit` e CodeQL |
 
 ---
 
@@ -177,7 +179,6 @@ tecnologia-para-todos/
 
 ### Pré-requisitos
 - **Node.js 20+**
-- **Python 3.12+** (opcional, apenas se quiser rodar os testes ou o servidor local de `tpt-tasks-api/`)
 
 ### Instalação e execução do Front-end
 
@@ -186,12 +187,12 @@ npm ci
 npm run build:css
 ```
 
-Para testar localmente, sirva a raiz do repositório com qualquer servidor estático (ou use o servidor de testes em `tests/e2e/static-server.cjs`) e acesse via `http://localhost:4173`.
+Para testar localmente, sirva a raiz do repositório com qualquer servidor estático (ou use o servidor de testes em `tests/e2e/static-server.cjs`) e acesse via `http://localhost:4173`, ou execute `npx wrangler dev` para testar o front-end junto com a API e o D1 local.
 
 ### Suíte de Verificação e Testes
 
 ```bash
-# 1. Verificação de sintaxe de todos os módulos JS
+# 1. Verificação de sintaxe de todos os módulos JS (front-end e Worker)
 npm run check:syntax
 
 # 2. Regressão de internacionalização (paridade PT/ES/EN) + testes unitários (Vitest)
@@ -205,14 +206,7 @@ npm run test:e2e
 npm run test:all
 ```
 
-### Testes do Backend (`tpt-tasks-api/`)
-
-```bash
-python -m pip install -r tpt-tasks-api/requirements-dev.txt
-pytest --rootdir=tpt-tasks-api -v tpt-tasks-api/tests
-```
-
-Consulte [`tpt-tasks-api/README.md`](tpt-tasks-api/README.md) para instruções completas de configuração de `.env`, `systemd`/PM2 e deploy com Tailscale Funnel.
+Consulte [`docs/SUPABASE_AUTH_SETUP.md`](docs/SUPABASE_AUTH_SETUP.md) para instruções de configuração dos Secrets (`ADMIN_KEY`, `GITHUB_TOKEN`) e banco D1 na Cloudflare.
 
 ---
 
@@ -240,7 +234,7 @@ Consulte [`tpt-tasks-api/README.md`](tpt-tasks-api/README.md) para instruções 
 - [x] Suporte multilíngue completo (**PT / ES / EN**) com tradutor amigável de erros Python
 - [x] Progresso offline + sincronização opcional na nuvem (Supabase Auth + Postgres RLS)
 - [x] Emissão de certificados em PNG 100% client-side (PT / ES / EN)
-- [x] Aba Melhorias & Bugs com fila offline e backend `tpt-tasks-api` integrado ao GitHub Issues
+- [x] Aba Melhorias & Bugs com fila offline e backend serverless (Cloudflare Worker + D1) integrado ao GitHub Issues
 - [x] Suíte completa de CI/CD, testes unitários (Vitest), E2E (Playwright) e segurança (CodeQL)
 - [x] Termos de Uso e Política de Privacidade (LGPD) integrados na plataforma e no repositório
 - [ ] Lançamento da trilha de **JavaScript**

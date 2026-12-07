@@ -654,10 +654,10 @@
             'Se você optar por entrar (Google ou Magic Link via Supabase Auth), tratamos seu e-mail, UID e progresso (Postgres com Row Level Security: auth.uid() = user_id) para sincronizar entre dispositivos. A telemetria anônima (POST /api/metrics) registra apenas 4 eventos pedagógicos (tab_view, lesson_completed, playground_run, certificate_issued) ligados ao anon_id pseudônimo, sem código-fonte nem dados pessoais, com poda automática em até 180 dias.',
           s4Title: '4. Operadores Terceiros e Cookies',
           s4Body:
-            'Não usamos cookies de publicidade ou rastreamento de marketing. Utilizamos infraestrutura estritamente necessária: Cloudflare (hospedagem), Supabase (login opcional), Google (OAuth opcional e fontes), jsDelivr CDN (editor/Pyodide), GitHub (Issues públicas de Melhorias & Bugs) e API própria (tpt-tasks-api).',
+            'Não usamos cookies de publicidade ou rastreamento de marketing. Utilizamos infraestrutura estritamente necessária: Cloudflare (hospedagem, Workers e banco D1), Supabase (login opcional), Google (OAuth opcional e fontes), jsDelivr CDN (editor/Pyodide) e GitHub (Issues públicas de Melhorias & Bugs).',
           s5Title: '5. Medidas de Segurança Aplicadas',
           s5Body:
-            'Aplicamos cabeçalhos CSP, HSTS, X-Content-Type-Options, sandbox="" em prévias web, renderização segura com textContent, Row Level Security no banco de dados, validação estrita na API (Pydantic) e rate limiting contra abuso.',
+            'Aplicamos cabeçalhos CSP, HSTS, X-Content-Type-Options, sandbox="" em prévias web, renderização segura com textContent, Row Level Security no banco de dados, validação estrita na API (Cloudflare Worker) e rate limiting persistente em D1.',
           s6Title: '6. Seus Direitos (Art. 18 da LGPD) e Exclusão',
           s6Body:
             'Você pode solicitar confirmação, acesso, correção, portabilidade ou exclusão definitiva da sua conta na nuvem (em cascata no Postgres) ou de dado enviado por engano em Melhorias & Bugs pelo e-mail lucascomercialk@gmail.com (assunto "[LGPD] Solicitação do Titular"), com resposta em até 15 dias.',
@@ -1312,10 +1312,10 @@
             'Si decides iniciar sesión (Google o Magic Link con Supabase Auth), tratamos tu correo, UID y progreso (Postgres con Row Level Security: auth.uid() = user_id) para sincronizar entre dispositivos. La telemetría anónima (POST /api/metrics) registra solo 4 eventos educativos (tab_view, lesson_completed, playground_run, certificate_issued) asociados al anon_id seudónimo, sin código fuente ni datos personales, con eliminación automática tras 180 días.',
           s4Title: '4. Proveedores Terceros y Cookies',
           s4Body:
-            'No usamos cookies de publicidad ni rastreo comercial. Empleamos infraestructura estrictamente necesaria: Cloudflare (alojamiento), Supabase (login opcional), Google (OAuth opcional y fuentes), jsDelivr CDN (editor/Pyodide), GitHub (Issues públicos de feedback) y API propia (tpt-tasks-api).',
+            'No usamos cookies de publicidad ni rastreo comercial. Empleamos infraestructura estrictamente necesaria: Cloudflare (alojamiento, Workers y base D1), Supabase (login opcional), Google (OAuth opcional y fuentes), jsDelivr CDN (editor/Pyodide) y GitHub (Issues públicos de feedback).',
           s5Title: '5. Medidas Técnicas de Seguridad',
           s5Body:
-            'Aplicamos encabezados CSP, HSTS, X-Content-Type-Options, sandbox="" en vistas web, renderizado seguro con textContent, Row Level Security en la base de datos, validación estricta en la API (Pydantic) y rate limiting contra abuso.',
+            'Aplicamos encabezados CSP, HSTS, X-Content-Type-Options, sandbox="" en vistas web, renderizado seguro con textContent, Row Level Security en la base de datos, validación estricta en la API (Cloudflare Worker) y rate limiting persistente en D1.',
           s6Title: '6. Tus Derechos (Art. 18 de la LGPD) y Eliminación',
           s6Body:
             'Puedes solicitar confirmación, acceso, corrección, portabilidad o eliminación definitiva de tu cuenta en la nube (en cascada en Postgres) o de datos enviados por error en Mejoras y Tareas escribiendo a lucascomercialk@gmail.com (asunto "[LGPD] Solicitud del Titular"), con respuesta en hasta 15 días.',
@@ -1970,10 +1970,10 @@
             'If you choose to sign in (Google or Magic Link via Supabase Auth), we process your email, UID, and progress (Postgres with Row Level Security: auth.uid() = user_id) to sync across devices. Anonymous telemetry (POST /api/metrics) logs only 4 educational events (tab_view, lesson_completed, playground_run, certificate_issued) tied to the pseudonymous anon_id—never source code or personal data—and auto-prunes after 180 days.',
           s4Title: '4. Third-Party Processors & Cookies',
           s4Body:
-            'We do not use advertising or marketing tracking cookies. We rely only on strictly necessary infrastructure: Cloudflare (hosting), Supabase (optional sign-in), Google (optional OAuth and fonts), jsDelivr CDN (editor/Pyodide), GitHub (public feedback Issues), and our own tasks API (tpt-tasks-api).',
+            'We do not use advertising or marketing tracking cookies. We rely only on strictly necessary infrastructure: Cloudflare (hosting, Workers, and D1 database), Supabase (optional sign-in), Google (optional OAuth and fonts), jsDelivr CDN (editor/Pyodide), and GitHub (public feedback Issues).',
           s5Title: '5. Technical Security Measures',
           s5Body:
-            'We enforce CSP, HSTS, X-Content-Type-Options, sandbox="" for web previews, safe DOM rendering via textContent, Postgres Row Level Security, strict API validation (Pydantic), and anti-abuse rate limiting.',
+            'We enforce CSP, HSTS, X-Content-Type-Options, sandbox="" for web previews, safe DOM rendering via textContent, Postgres Row Level Security, strict API validation (Cloudflare Worker), and D1-backed rate limiting.',
           s6Title: '6. Your Rights (LGPD Art. 18) & Deletion',
           s6Body:
             'You may request confirmation, access, correction, portability, or permanent deletion of your cloud account (cascading in Postgres) or accidentally posted personal info in Feedback & Bugs by emailing lucascomercialk@gmail.com (subject "[LGPD] Data Subject Request"), with a response within 15 days.',

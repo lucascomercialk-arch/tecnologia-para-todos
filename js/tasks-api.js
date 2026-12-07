@@ -1,25 +1,21 @@
 /* =========================================================
    Tecnologia para Todos — Cliente da API de Tasks & Fila Offline
    ---------------------------------------------------------
-   • Configure PRODUCTION_API_BASE_URL com a URL HTTPS do
-     túnel/proxy do servidor Atlas quando publicar.
-   • Em ambiente local (localhost / 127.0.0.1 / file:), usa
-     automaticamente http://localhost:3050.
+   • Em produção e em servidores HTTP locais (wrangler dev /
+     static-server), usa a mesma origem ('' -> /api/tasks).
+   • Pode ser sobrescrito via window.TPT_API_BASE_URL.
+   • Ao abrir diretamente via file://, usa http://localhost:8787.
    ========================================================= */
 (function (root) {
   'use strict';
 
-  const PRODUCTION_API_BASE_URL = 'https://atlas-hub.tail16e072.ts.net:8443'; // URL HTTPS via Tailscale Funnel (porta 8443) no servidor Atlas
-  const LOCAL_API_BASE_URL = 'http://localhost:3050';
-  const IS_LOCAL_HOST =
-    typeof location !== 'undefined' &&
-    (location.hostname === 'localhost' ||
-      location.hostname === '127.0.0.1' ||
-      location.protocol === 'file:');
+  const FILE_FALLBACK_API_BASE_URL = 'http://localhost:8787';
+  const IS_FILE_PROTOCOL =
+    typeof location !== 'undefined' && location.protocol === 'file:';
 
   const API_BASE_URL = (
     (root && root.TPT_API_BASE_URL) ||
-    (IS_LOCAL_HOST ? LOCAL_API_BASE_URL : PRODUCTION_API_BASE_URL)
+    (IS_FILE_PROTOCOL ? FILE_FALLBACK_API_BASE_URL : '')
   ).replace(/\/+$/, '');
 
   const REQUEST_TIMEOUT_MS = 8000;
