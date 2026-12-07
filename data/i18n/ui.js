@@ -206,6 +206,9 @@
         langEs: '🇪🇸 Español',
         langEn: '🇺🇸 English',
         previewLabel: 'Prévia do certificado',
+        termsPrefix: 'Li e aceito os ',
+        termsLink: 'Termos de Uso',
+        termsSuffix: ' para emitir meu certificado.',
         cancelBtn: 'Cancelar',
         downloadBtn: '📥 Baixar Certificado (PNG)',
         downloadedToast: '🎓 Certificado baixado com sucesso!',
@@ -213,6 +216,7 @@
         errors: {
           length: 'O nome deve ter entre 3 e 80 caracteres.',
           invalidChars: 'Use apenas letras (com ou sem acento), espaços, hífen ou apóstrofo.',
+          termsRequired: 'Você precisa aceitar os Termos de Uso para emitir o certificado.',
           renderFailed: 'Não foi possível gerar o certificado neste navegador.',
         },
         canvas: {
@@ -860,6 +864,9 @@
         langEs: '🇪🇸 Español',
         langEn: '🇺🇸 English',
         previewLabel: 'Vista previa del certificado',
+        termsPrefix: 'He leído y acepto los ',
+        termsLink: 'Términos de Uso',
+        termsSuffix: ' para emitir mi certificado.',
         cancelBtn: 'Cancelar',
         downloadBtn: '📥 Descargar Certificado (PNG)',
         downloadedToast: '🎓 ¡Certificado descargado con éxito!',
@@ -867,6 +874,7 @@
         errors: {
           length: 'El nombre debe tener entre 3 y 80 caracteres.',
           invalidChars: 'Usa solo letras (con o sin tilde), espacios, guion o apóstrofo.',
+          termsRequired: 'Debes aceptar los Términos de Uso para emitir el certificado.',
           renderFailed: 'No se pudo generar el certificado en este navegador.',
         },
         canvas: {
@@ -1514,6 +1522,9 @@
         langEs: '🇪🇸 Spanish',
         langEn: '🇺🇸 English',
         previewLabel: 'Certificate preview',
+        termsPrefix: 'I have read and accept the ',
+        termsLink: 'Terms of Use',
+        termsSuffix: ' to issue my certificate.',
         cancelBtn: 'Cancel',
         downloadBtn: '📥 Download Certificate (PNG)',
         downloadedToast: '🎓 Certificate downloaded successfully!',
@@ -1521,6 +1532,7 @@
         errors: {
           length: 'Name must be between 3 and 80 characters.',
           invalidChars: 'Use only letters (including accents), spaces, hyphens, or apostrophes.',
+          termsRequired: 'You must accept the Terms of Use to issue the certificate.',
           renderFailed: 'Could not generate the certificate in this browser.',
         },
         canvas: {
