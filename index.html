@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="christmas-theme">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,14 +21,35 @@
 </head>
 
 <body class="bg-creme text-navy font-sans antialiased min-h-screen flex flex-col">
+  <div class="christmas-ambient-snow" aria-hidden="true">
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+    <span class="christmas-ambient-flake"></span>
+  </div>
   <a href="#conteudo" data-i18n="a11y.skipToContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-navy focus:text-white focus:px-4 focus:py-2 focus:rounded-xl">Pular para o conteúdo</a>
 
   <!-- ===================== CABEÇALHO ===================== -->
   <header class="sticky top-0 z-40 bg-creme/90 backdrop-blur border-b border-navy/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">
       <div class="flex items-center gap-3">
-        <span class="w-11 h-11 rounded-2xl bg-navy grid place-items-center shadow-soft shrink-0" aria-hidden="true">
+        <span class="brand-logo-wrap relative w-11 h-11 rounded-2xl bg-navy grid place-items-center shadow-soft shrink-0" aria-hidden="true">
           <svg viewBox="0 0 64 64" class="w-7 h-7" aria-hidden="true"><path d="M18 22l10 10-10 10" stroke="#FACC15" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 44h14" stroke="#5EEAD4" stroke-width="6" stroke-linecap="round"/></svg>
+          <svg class="christmas-santa-hat" viewBox="0 0 48 40" fill="none" aria-hidden="true">
+            <path d="M8 25C10 13 20 5 33 6C38 6.5 42 10 43 15C38 14 34 15 31 19L8 25Z" fill="#DC2626"/>
+            <path d="M12 24C14 14 22 8 33 7C26 10 21 15 19 22L12 24Z" fill="#EF4444"/>
+            <path d="M27 12C33 10 38 11 42 14C39 14 35 16 33 19C31 16 29 14 27 12Z" fill="#B91C1C" opacity="0.55"/>
+            <rect x="4" y="21" width="30" height="8" rx="4" transform="rotate(-6 19 25)" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+            <circle cx="42" cy="17" r="4.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+          </svg>
         </span>
         <div class="leading-tight">
           <a href="#inicio" class="block font-display font-extrabold text-lg sm:text-xl tracking-tight hover:opacity-85 transition" data-i18n="header.brand" data-i18n-aria-label="a11y.brandHomeLink" aria-label="Tecnologia para Todos — início">Tecnologia para Todos</a>
@@ -60,23 +81,47 @@
       </div>
 
       <nav class="w-full xl:w-auto xl:ml-auto xl:order-2" data-i18n-aria-label="a11y.mainNav" aria-label="Seções">
-        <div role="tablist" class="tab-bar flex gap-1 p-1 bg-white rounded-2xl shadow-soft border border-navy/5 overflow-x-auto">
-          <button role="tab" data-tab="inicio" id="tab-inicio" aria-controls="view-inicio" class="tab-btn">
-            <span aria-hidden="true">🏠</span> <span data-i18n="header.tabs.inicio">Início</span>
-          </button>
-          <button role="tab" data-tab="aulas" id="tab-aulas" aria-controls="view-aulas" class="tab-btn">
-            <span aria-hidden="true">📘</span> <span data-i18n="header.tabs.aulas">Trilha de Aulas</span>
-          </button>
-          <button role="tab" data-tab="glossario" id="tab-glossario" aria-controls="view-glossario" class="tab-btn">
-            <span aria-hidden="true">📖</span> <span data-i18n="header.tabs.glossario">Glossário</span>
-          </button>
-          <button role="tab" data-tab="playground" id="tab-playground" aria-controls="view-playground" class="tab-btn">
-            <span aria-hidden="true">💻</span> <span data-i18n="header.tabs.playground">Playground</span>
-          </button>
-          <button role="tab" data-tab="melhorias" id="tab-melhorias" aria-controls="view-melhorias" class="tab-btn">
-            <span aria-hidden="true">💡</span> <span data-i18n="header.tabs.melhorias">Melhorias &amp; Bugs</span>
-            <span id="issues-nav-badge" class="ml-0.5 text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-soft text-amber-900">0</span>
-          </button>
+        <div class="christmas-nav-wrap">
+          <div class="christmas-nav-flakes" aria-hidden="true">
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+            <span class="christmas-flake"></span>
+          </div>
+          <svg class="christmas-nav-snow" viewBox="0 0 1200 22" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="christmas-snow-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#DCEBFA"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 22 C18 11 45 11 72 15 C102 19 124 12 152 13 C182 14 202 18 232 14 C264 10 292 12 320 16 C352 20 384 10 416 12 C448 14 472 19 504 15 C534 11 564 14 592 17 C624 20 658 10 692 12 C724 14 750 18 784 15 C818 11 846 10 882 15 C914 19 946 13 980 12 C1014 11 1042 18 1074 15 C1106 12 1138 11 1168 15 C1184 17 1194 19 1200 22 L1200 22 L0 22 Z" fill="url(#christmas-snow-grad)"/>
+          </svg>
+          <div role="tablist" class="tab-bar flex gap-1 p-1 bg-white rounded-2xl shadow-soft border border-navy/5 overflow-x-auto">
+            <button role="tab" data-tab="inicio" id="tab-inicio" aria-controls="view-inicio" class="tab-btn">
+              <span aria-hidden="true">🏠</span> <span data-i18n="header.tabs.inicio">Início</span>
+            </button>
+            <button role="tab" data-tab="aulas" id="tab-aulas" aria-controls="view-aulas" class="tab-btn">
+              <span aria-hidden="true">📘</span> <span data-i18n="header.tabs.aulas">Trilha de Aulas</span>
+            </button>
+            <button role="tab" data-tab="glossario" id="tab-glossario" aria-controls="view-glossario" class="tab-btn">
+              <span aria-hidden="true">📖</span> <span data-i18n="header.tabs.glossario">Glossário</span>
+            </button>
+            <button role="tab" data-tab="playground" id="tab-playground" aria-controls="view-playground" class="tab-btn">
+              <span aria-hidden="true">💻</span> <span data-i18n="header.tabs.playground">Playground</span>
+            </button>
+            <button role="tab" data-tab="melhorias" id="tab-melhorias" aria-controls="view-melhorias" class="tab-btn">
+              <span aria-hidden="true">💡</span> <span data-i18n="header.tabs.melhorias">Melhorias &amp; Bugs</span>
+              <span id="issues-nav-badge" class="ml-0.5 text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-soft text-amber-900">0</span>
+            </button>
+          </div>
         </div>
       </nav>
     </div>
@@ -89,7 +134,20 @@
 
       <!-- 1. Hero Section (Abertura de Impacto) -->
       <div class="rounded-3xl bg-white border border-navy/10 p-6 sm:p-10 lg:p-12 shadow-lift relative overflow-hidden">
-        <div class="grid gap-10 lg:grid-cols-12 items-center">
+        <svg class="christmas-hero-ornament" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="32" y1="6" x2="32" y2="58"/>
+            <line x1="9.5" y1="19" x2="54.5" y2="45"/>
+            <line x1="54.5" y1="19" x2="9.5" y2="45"/>
+            <polyline points="26,12 32,18 38,12"/>
+            <polyline points="26,52 32,46 38,52"/>
+            <polyline points="12,26 19,24.5 17.5,17.5"/>
+            <polyline points="52,38 45,39.5 46.5,46.5"/>
+            <polyline points="46.5,17.5 45,24.5 52,26"/>
+            <polyline points="17.5,46.5 19,39.5 12,38"/>
+          </g>
+        </svg>
+        <div class="grid gap-10 lg:grid-cols-12 items-center relative">
           <div class="lg:col-span-7">
             <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sol-soft border border-amber-300/70 text-navy font-extrabold text-xs sm:text-sm tracking-wide" data-i18n="home.hero.badge">
               🚀 Projeto Educacional Aberto • Feito para Iniciantes
@@ -613,7 +671,17 @@
     </section>
   </main>
 
-  <footer class="border-t border-navy/5 mt-6">
+  <footer class="border-t border-navy/5 mt-6 relative">
+    <div class="christmas-footer-lights" aria-hidden="true">
+      <span class="christmas-light is-red"></span>
+      <span class="christmas-light is-gold"></span>
+      <span class="christmas-light is-mint"></span>
+      <span class="christmas-light is-red"></span>
+      <span class="christmas-light is-gold"></span>
+      <span class="christmas-light is-mint"></span>
+      <span class="christmas-light is-red"></span>
+      <span class="christmas-light is-gold"></span>
+    </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row flex-wrap gap-3 justify-between items-start sm:items-center text-sm text-navy/70">
       <p><span data-i18n="footer.developedBy">Desenvolvido por </span><strong class="text-navy/80" data-i18n="footer.author">Lucas Rafael Kammer</strong> · <strong class="text-navy/75" data-i18n="footer.project">Tecnologia para Todos</strong> · <span data-i18n="footer.city">Jaraguá do Sul (SC)</span></p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
