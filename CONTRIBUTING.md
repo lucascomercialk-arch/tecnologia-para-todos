@@ -16,7 +16,7 @@ Obrigado pelo interesse em contribuir com o **Tecnologia para Todos**! Este docu
 | `js/app.js` | Navegação entre abas, renderização das aulas e glossário |
 | `js/i18n.js` e `js/theme.js` | Motor de idiomas (`tpt_lang`) e gerenciador de tema claro/escuro (`tpt_theme`) |
 | `js/playground.js` e `js/pyodide-worker.js` | Editor Monaco/fallback, Web Worker Pyodide (`input()` e `time.sleep()` assíncronos) e tradutor de erros |
-| `js/issues.js` e `js/tasks-api.js` | Aba Melhorias & Bugs, fila offline (`tpt_pending_sync`), cache e integração com `tpt-tasks-api/` |
+| `js/issues.js` e `js/tasks-api.js` | Aba Melhorias & Bugs, fila offline (`tpt_pending_sync`), cache e integração com a API no Cloudflare Worker (`worker/`) |
 | `tests/` | Suíte de internacionalização (`tests/i18n.test.cjs`), testes unitários (`tests/unit/`) e E2E (`tests/e2e/`) |
 
 ---
@@ -24,7 +24,7 @@ Obrigado pelo interesse em contribuir com o **Tecnologia para Todos**! Este docu
 ## 2. Pré-requisitos e Instalação
 
 - **Node.js 20+** e **npm**
-- **Python 3** (opcional para o subconjunto Python de `tests/unit/pyodide-worker.test.js` e para o backend `tpt-tasks-api/`)
+- **Python 3** (opcional para o subconjunto Python de `tests/unit/pyodide-worker.test.js`)
 
 Na raiz do repositório:
 

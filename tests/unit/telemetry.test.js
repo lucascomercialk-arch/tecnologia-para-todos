@@ -37,7 +37,7 @@ describe('js/telemetry.js — envio fire-and-forget e debounce', () => {
     expect(ok).toBe(true);
     expect(sendBeacon).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(sent[0].url).toBe('http://localhost:3050/api/metrics');
+    expect(sent[0].url).toBe('/api/metrics');
     expect(typeof sent[0].data).toBe('string');
 
     const payload = JSON.parse(sent[0].data);
@@ -66,7 +66,7 @@ describe('js/telemetry.js — envio fire-and-forget e debounce', () => {
     );
     expect(ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchCalls[0].url).toBe('http://localhost:3050/api/metrics');
+    expect(fetchCalls[0].url).toBe('/api/metrics');
     expect(fetchCalls[0].opts.keepalive).toBe(true);
     expect(fetchCalls[0].opts.credentials).toBe('omit');
 
@@ -144,5 +144,13 @@ describe('js/telemetry.js — envio fire-and-forget e debounce', () => {
     // Evento fora da allowlist e meta inválida retornam false sem erro
     expect(errWin.TPT.telemetry.trackEvent('hacked_event', {}, { now: 2000 })).toBe(false);
     expect(errWin.TPT.telemetry.sanitizeMeta('certificate_issued', { track: 'python' })).toBeNull();
+  });
+
+  it('respeita sobrescrita TPT_API_BASE_URL quando configurada', () => {
+    const ctxEnv = loadTelemetryContext();
+    ctxEnv.windowObj.TPT_API_BASE_URL = 'https://custom-api.example.com/';
+    expect(ctxEnv.windowObj.TPT.telemetry.getEndpointUrl()).toBe(
+      'https://custom-api.example.com/api/metrics'
+    );
   });
 });

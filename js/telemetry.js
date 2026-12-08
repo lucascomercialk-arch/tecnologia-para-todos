@@ -15,8 +15,7 @@
 
   const TPT = (root.TPT = root.TPT || {});
 
-  const PRODUCTION_API_BASE_URL = 'https://atlas-hub.tail16e072.ts.net:8443';
-  const LOCAL_API_BASE_URL = 'http://localhost:3050';
+  const FILE_FALLBACK_API_BASE_URL = 'http://localhost:8787';
   const MAX_META_BYTES = 512;
 
   const ALLOWED_EVENTS = [
@@ -49,12 +48,8 @@
     if (root && typeof root.TPT_API_BASE_URL === 'string' && root.TPT_API_BASE_URL) {
       return root.TPT_API_BASE_URL.replace(/\/+$/, '');
     }
-    const isLocal =
-      typeof location !== 'undefined' &&
-      (location.hostname === 'localhost' ||
-        location.hostname === '127.0.0.1' ||
-        location.protocol === 'file:');
-    return (isLocal ? LOCAL_API_BASE_URL : PRODUCTION_API_BASE_URL).replace(/\/+$/, '');
+    const isFileProtocol = typeof location !== 'undefined' && location.protocol === 'file:';
+    return (isFileProtocol ? FILE_FALLBACK_API_BASE_URL : '').replace(/\/+$/, '');
   }
 
   function getEndpointUrl() {

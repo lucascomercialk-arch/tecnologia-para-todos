@@ -6,13 +6,17 @@ Este guia descreve como recriar a infraestrutura de hospedagem estática e login
 
 ---
 
-## 1. Cloudflare (Hospedagem Estática)
+## 1. Cloudflare (Workers, D1 e Secrets)
 
 1. Conecte o repositório `lucascomercialk-arch/tecnologia-para-todos` no painel da Cloudflare (**Workers & Pages**).
 2. Branch de produção: `main`.
-3. Diretório de saída: `/` (o arquivo `css/tailwind.css` já é versionado; o comando de build pode ficar vazio ou usar `npm run build:css`).
-4. O arquivo [`_headers`](../_headers) na raiz aplica CSP (incluindo `frame-ancestors 'none'`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `Permissions-Policy`.
-5. URL de produção atual: `https://tecnologia-para-todos.lucascomercialk.workers.dev`.
+3. O arquivo [`wrangler.jsonc`](../wrangler.jsonc) publica os assets estáticos da raiz (`/`), roteia `/api/*` para [`worker/index.js`](../worker/index.js) e vincula o banco D1 `tpt-tasks-db` (`migrations/`).
+4. Crie o banco D1 `tpt-tasks-db` no painel da Cloudflare (**Storage & Databases → D1 SQL Database**) e aplique [`migrations/0001_initial.sql`](../migrations/0001_initial.sql) e [`migrations/0002_seed_issue_9.sql`](../migrations/0002_seed_issue_9.sql).
+5. Em **Settings → Variables and Secrets**, cadastre os dois *Secrets*:
+   - `ADMIN_KEY`: chave administrativa forte (`>= 24` caracteres) usada na aba **Melhorias** e em `/api/admin/metrics`.
+   - `GITHUB_TOKEN`: *Fine-grained Personal Access Token* restrito a `lucascomercialk-arch/tecnologia-para-todos` com permissão **Issues: Read and write**.
+6. O arquivo [`_headers`](../_headers) na raiz aplica CSP (incluindo `frame-ancestors 'none'`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e `Permissions-Policy`.
+7. URL de produção atual: `https://tecnologia-para-todos.lucascomercialk.workers.dev`.
 
 ---
 
